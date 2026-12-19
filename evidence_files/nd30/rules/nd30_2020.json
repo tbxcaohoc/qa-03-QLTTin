@@ -1,0 +1,730 @@
+{
+  "rule_set_version": "ND30-2020.1",
+  "effective_from": "2020-03-05",
+  "page": {
+    "size": "A4",
+    "width_mm": 210,
+    "height_mm": 297,
+    "orientation": "portrait",
+    "margins_mm": {
+      "top": [20, 25],
+      "bottom": [20, 25],
+      "left": [30, 35],
+      "right": [15, 20]
+    },
+    "default_margins_mm": {
+      "top": 20,
+      "bottom": 20,
+      "left": 30,
+      "right": 20
+    },
+    "rule_id": "ND30.PAGE.01",
+    "description": "Khổ giấy A4 (210 mm x 297 mm), trình bày theo chiều dọc (portrait).",
+    "reference": "Phụ lục I, Phần I, mục 1 Nghị định 30/2020/NĐ-CP",
+    "margin_rules": {
+      "top": {
+        "rule_id": "ND30.MARGIN.01",
+        "description": "Định lề trên cách mép trên từ 20 mm đến 25 mm (mặc định 20 mm).",
+        "reference": "Phụ lục I, Phần I, mục 2 Nghị định 30/2020/NĐ-CP"
+      },
+      "bottom": {
+        "rule_id": "ND30.MARGIN.02",
+        "description": "Định lề dưới cách mép dưới từ 20 mm đến 25 mm (mặc định 20 mm).",
+        "reference": "Phụ lục I, Phần I, mục 2 Nghị định 30/2020/NĐ-CP"
+      },
+      "left": {
+        "rule_id": "ND30.MARGIN.03",
+        "description": "Định lề trái cách mép trái từ 30 mm đến 35 mm (mặc định 30 mm).",
+        "reference": "Phụ lục I, Phần I, mục 2 Nghị định 30/2020/NĐ-CP"
+      },
+      "right": {
+        "rule_id": "ND30.MARGIN.04",
+        "description": "Định lề phải cách mép phải từ 15 mm đến 20 mm (mặc định 20 mm).",
+        "reference": "Phụ lục I, Phần I, mục 2 Nghị định 30/2020/NĐ-CP"
+      }
+    }
+  },
+  "font": {
+    "name": "Times New Roman",
+    "color": "000000",
+    "rule_id": "ND30.FONT.01",
+    "description": "Phông chữ tiếng Việt Times New Roman theo bộ mã ký tự Unicode (TCVN 6909:2001), màu đen (#000000).",
+    "reference": "Phụ lục I, Phần I, mục 3 Nghị định 30/2020/NĐ-CP"
+  },
+  "elements": {
+    "quoc_hieu": {
+      "size_pt": { "min": 12, "max": 13, "default": 12 },
+      "bold": true,
+      "italic": false,
+      "uppercase": true,
+      "align": "center",
+      "space_after_pt": 0,
+      "rule_id": "ND30.ELEM.01",
+      "description": "Quốc hiệu 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM': chữ in hoa, cỡ 12 đến 13, kiểu đứng, đậm, căn giữa ô phải.",
+      "reference": "Phụ lục I, Phần II, mục 1a Nghị định 30/2020/NĐ-CP",
+      "default_text": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM"
+    },
+    "tieu_ngu": {
+      "size_pt": { "min": 13, "max": 14, "default": 13 },
+      "bold": true,
+      "italic": false,
+      "uppercase": false,
+      "align": "center",
+      "space_after_pt": 6,
+      "rule_id": "ND30.ELEM.02",
+      "description": "Tiêu ngữ 'Độc lập - Tự do - Hạnh phúc': chữ in thường (viết hoa chữ cái đầu cụm từ), cỡ 13 đến 14, kiểu đứng, đậm, có đường kẻ ngang bên dưới.",
+      "reference": "Phụ lục I, Phần II, mục 1b Nghị định 30/2020/NĐ-CP",
+      "default_text": "Độc lập - Tự do - Hạnh phúc",
+      "underline_rule": true
+    },
+    "co_quan": {
+      "size_pt": { "min": 12, "max": 13, "default": 12 },
+      "bold": true,
+      "italic": false,
+      "uppercase": true,
+      "align": "center",
+      "space_after_pt": 2,
+      "rule_id": "ND30.ELEM.03",
+      "description": "Tên cơ quan, tổ chức ban hành văn bản: chữ in hoa, cỡ 12 đến 13, kiểu đứng, đậm, căn giữa ô trái; phía dưới có đường kẻ ngang dài 1/3 đến 1/2 độ dài dòng chữ.",
+      "reference": "Phụ lục I, Phần II, mục 2 Nghị định 30/2020/NĐ-CP",
+      "underline_rule": true,
+      "parent_org_bold": false
+    },
+    "so_ky_hieu": {
+      "size_pt": { "min": 13, "max": 13, "default": 13 },
+      "bold": false,
+      "italic": false,
+      "uppercase": false,
+      "align": "center",
+      "space_after_pt": 6,
+      "rule_id": "ND30.ELEM.04",
+      "description": "Số và ký hiệu văn bản ('Số: .../...'): chữ in thường, cỡ 13, kiểu đứng, không đậm, căn giữa dưới tên cơ quan ban hành.",
+      "reference": "Phụ lục I, Phần II, mục 3 Nghị định 30/2020/NĐ-CP",
+      "prefix": "Số: "
+    },
+    "dia_danh_ngay": {
+      "size_pt": { "min": 13, "max": 14, "default": 13 },
+      "bold": false,
+      "italic": true,
+      "uppercase": false,
+      "align": "center",
+      "space_after_pt": 6,
+      "rule_id": "ND30.ELEM.05",
+      "description": "Địa danh và thời gian ban hành văn bản ('..., ngày ... tháng ... năm ...'): chữ in thường, cỡ 13 đến 14, kiểu nghiêng, không đậm, căn giữa dưới Tiêu ngữ.",
+      "reference": "Phụ lục I, Phần II, mục 4 Nghị định 30/2020/NĐ-CP"
+    },
+    "ten_loai": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": true,
+      "italic": false,
+      "uppercase": true,
+      "align": "center",
+      "space_after_pt": 2,
+      "rule_id": "ND30.ELEM.06",
+      "description": "Tên loại văn bản (áp dụng văn bản có tên loại theo mục 5a): chữ in hoa, cỡ 13 đến 14, kiểu đứng, đậm, căn giữa trang.",
+      "reference": "Phụ lục I, Phần II, mục 5a Nghị định 30/2020/NĐ-CP"
+    },
+    "trich_yeu": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": true,
+      "italic": false,
+      "uppercase": false,
+      "align": "center",
+      "space_after_pt": 6,
+      "rule_id": "ND30.ELEM.07",
+      "description": "Trích yếu nội dung văn bản: mục 5a (văn bản có tên loại) cỡ 13 đến 14, đứng, đậm, căn giữa và có đường kẻ ngang bên dưới; mục 5b (Công văn) cỡ 12 đến 13, đứng, không đậm, bắt đầu bằng 'V/v'.",
+      "reference": "Phụ lục I, Phần II, mục 5a và 5b Nghị định 30/2020/NĐ-CP",
+      "underline_rule": true,
+      "variants": {
+        "5a": {
+          "size_pt": { "min": 13, "max": 14, "default": 14 },
+          "bold": true,
+          "italic": false,
+          "uppercase": false,
+          "align": "center",
+          "space_after_pt": 6,
+          "underline_rule": true
+        },
+        "5b": {
+          "size_pt": { "min": 12, "max": 13, "default": 12 },
+          "bold": false,
+          "italic": false,
+          "uppercase": false,
+          "align": "center",
+          "space_after_pt": 6,
+          "underline_rule": false,
+          "prefix": "V/v "
+        }
+      }
+    },
+    "noi_dung": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": false,
+      "italic": false,
+      "uppercase": false,
+      "align": "justify",
+      "space_after_pt": 6,
+      "rule_id": "ND30.ELEM.08",
+      "description": "Nội dung văn bản: chữ in thường, cỡ 13 đến 14, kiểu đứng, căn đều hai lề (justify); lùi đầu dòng 1 cm hoặc 1,27 cm; khoảng cách đoạn tối thiểu 6 pt, giãn dòng 1 đến 1,5 lines.",
+      "reference": "Phụ lục I, Phần II, mục 6 Nghị định 30/2020/NĐ-CP",
+      "line_spacing": { "min": 1.0, "max": 1.5, "default": 1.15 },
+      "first_line_indent_mm": { "min": 10.0, "max": 12.7, "default": 10.0 }
+    },
+    "chuc_vu_ky": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": true,
+      "italic": false,
+      "uppercase": true,
+      "align": "center",
+      "space_after_pt": 48,
+      "rule_id": "ND30.ELEM.09",
+      "description": "Quyền hạn, chức vụ của người ký: chữ in hoa, cỡ 13 đến 14, kiểu đứng, đậm, căn giữa ô phải; chừa khoảng trống ký và đóng dấu.",
+      "reference": "Phụ lục I, Phần II, mục 7a và 7b Nghị định 30/2020/NĐ-CP"
+    },
+    "ho_ten_ky": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": true,
+      "italic": false,
+      "uppercase": false,
+      "align": "center",
+      "space_after_pt": 0,
+      "rule_id": "ND30.ELEM.10",
+      "description": "Họ và tên người ký văn bản: chữ in thường, cỡ 13 đến 14, kiểu đứng, đậm, căn giữa dưới chức vụ ký.",
+      "reference": "Phụ lục I, Phần II, mục 7c Nghị định 30/2020/NĐ-CP"
+    },
+    "noi_nhan": {
+      "size_pt": { "min": 11, "max": 12, "default": 11 },
+      "bold": false,
+      "italic": false,
+      "uppercase": false,
+      "align": "left",
+      "space_after_pt": 2,
+      "rule_id": "ND30.ELEM.11",
+      "description": "Nơi nhận: tiêu đề 'Nơi nhận:' cỡ 12, kiểu nghiêng, đậm; tên các cơ quan/đơn vị nhận cỡ 11, kiểu đứng, không đậm, căn trái.",
+      "reference": "Phụ lục I, Phần II, mục 9 Nghị định 30/2020/NĐ-CP",
+      "header": {
+        "text": "Nơi nhận:",
+        "size_pt": { "min": 12, "max": 12, "default": 12 },
+        "bold": true,
+        "italic": true
+      }
+    },
+    "so_trang": {
+      "size_pt": { "min": 13, "max": 14, "default": 13 },
+      "bold": false,
+      "italic": false,
+      "uppercase": false,
+      "align": "center",
+      "space_after_pt": 0,
+      "rule_id": "ND30.ELEM.12",
+      "description": "Số trang: đánh từ số 1 bằng chữ số Ả-rập, cỡ 13 đến 14, kiểu đứng, đặt căn giữa ở đầu trang và không hiển thị số trang ở trang thứ nhất.",
+      "reference": "Phụ lục I, Phần I, mục 4 Nghị định 30/2020/NĐ-CP",
+      "position": "header_top_center",
+      "show_on_first_page": false
+    }
+  },
+  "doc_types": {
+    "QD": {
+      "code": "QD",
+      "abbreviation": "QĐ",
+      "name": "Quyết định",
+      "ten_loai_text": "QUYẾT ĐỊNH",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["can_cu", "cac_dieu", "noi_nhan"],
+      "optional_sections": ["phan_mo_dau", "phu_luc"],
+      "section_labels": {
+        "can_cu": "Căn cứ ban hành",
+        "cac_dieu": "Các Điều (Điều 1, Điều 2, ...)",
+        "noi_nhan": "Nơi nhận",
+        "phan_mo_dau": "Phần mở đầu (Thẩm quyền quyết định)",
+        "phu_luc": "Phụ lục kèm theo"
+      },
+      "rule_id": "ND30.DOCTYPE.01",
+      "description": "Quyết định (QĐ): văn bản có tên loại (5a), bắt buộc có căn cứ ban hành, các Điều và nơi nhận.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "CV": {
+      "code": "CV",
+      "abbreviation": "CV",
+      "name": "Công văn",
+      "ten_loai_text": "",
+      "trich_yeu_style": "5b",
+      "trich_yeu_prefix": "V/v ",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["trich_yeu_vv", "kinh_gui", "noi_dung", "noi_nhan"],
+      "optional_sections": ["can_cu", "tai_lieu_kem_theo"],
+      "section_labels": {
+        "trich_yeu_vv": "Trích yếu 'V/v ...'",
+        "kinh_gui": "Kính gửi",
+        "noi_dung": "Nội dung công văn",
+        "noi_nhan": "Nơi nhận",
+        "can_cu": "Căn cứ/Thực hiện văn bản",
+        "tai_lieu_kem_theo": "Tài liệu kèm theo"
+      },
+      "rule_id": "ND30.DOCTYPE.02",
+      "description": "Công văn (CV): không ghi tên loại văn bản; trích yếu kiểu 5b đặt dưới số, ký hiệu với tiền tố 'V/v '; bắt buộc có Kính gửi và Nơi nhận.",
+      "reference": "Phụ lục I, Phần II, mục 5b và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "TB": {
+      "code": "TB",
+      "abbreviation": "TB",
+      "name": "Thông báo",
+      "ten_loai_text": "THÔNG BÁO",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["noi_dung", "noi_nhan"],
+      "optional_sections": ["can_cu", "to_chuc_thuc_hien", "phu_luc"],
+      "section_labels": {
+        "noi_dung": "Nội dung thông báo",
+        "noi_nhan": "Nơi nhận",
+        "can_cu": "Căn cứ thông báo",
+        "to_chuc_thuc_hien": "Tổ chức thực hiện",
+        "phu_luc": "Phụ lục kèm theo"
+      },
+      "rule_id": "ND30.DOCTYPE.03",
+      "description": "Thông báo (TB): văn bản có tên loại (5a), dùng thông tin kết luận, chủ trương hoặc lịch công tác tới đơn vị/cá nhân liên quan.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "KH": {
+      "code": "KH",
+      "abbreviation": "KH",
+      "name": "Kế hoạch",
+      "ten_loai_text": "KẾ HOẠCH",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["muc_dich_yeu_cau", "noi_dung_thuc_hien", "to_chuc_thuc_hien", "noi_nhan"],
+      "optional_sections": ["can_cu", "tien_do", "kinh_phi", "phu_luc"],
+      "section_labels": {
+        "muc_dich_yeu_cau": "Mục đích, yêu cầu",
+        "noi_dung_thuc_hien": "Nội dung thực hiện",
+        "to_chuc_thuc_hien": "Tổ chức thực hiện",
+        "noi_nhan": "Nơi nhận",
+        "can_cu": "Căn cứ xây dựng kế hoạch",
+        "tien_do": "Tiến độ thực hiện",
+        "kinh_phi": "Kinh phí thực hiện",
+        "phu_luc": "Phụ lục bảng phân công"
+      },
+      "rule_id": "ND30.DOCTYPE.04",
+      "description": "Kế hoạch (KH): văn bản có tên loại (5a), gồm mục đích yêu cầu, nội dung và tổ chức thực hiện.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "BC": {
+      "code": "BC",
+      "abbreviation": "BC",
+      "name": "Báo cáo",
+      "ten_loai_text": "BÁO CÁO",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["ket_qua_thuc_hien", "danh_gia_nhan_xet", "noi_nhan"],
+      "optional_sections": ["kinh_gui", "dac_diem_tinh_hinh", "phuong_huong_kien_nghi", "phu_luc"],
+      "section_labels": {
+        "ket_qua_thuc_hien": "Kết quả thực hiện",
+        "danh_gia_nhan_xet": "Đánh giá, nhận xét",
+        "noi_nhan": "Nơi nhận",
+        "kinh_gui": "Kính gửi",
+        "dac_diem_tinh_hinh": "Đặc điểm tình hình",
+        "phuong_huong_kien_nghi": "Phương hướng, kiến nghị",
+        "phu_luc": "Phụ lục số liệu"
+      },
+      "rule_id": "ND30.DOCTYPE.05",
+      "description": "Báo cáo (BC): văn bản có tên loại (5a), tổng hợp tình hình, kết quả thực hiện, đánh giá và kiến nghị.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "BB": {
+      "code": "BB",
+      "abbreviation": "BB",
+      "name": "Biên bản",
+      "ten_loai_text": "BIÊN BẢN",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky"
+      ],
+      "optional_elements": ["noi_nhan", "so_trang"],
+      "required_sections": ["thanh_phan", "noi_dung", "ket_thuc"],
+      "optional_sections": ["thoi_gian_dia_diem", "chu_toa_thu_ky", "noi_nhan"],
+      "section_labels": {
+        "thanh_phan": "Thành phần tham dự",
+        "noi_dung": "Nội dung diễn biến cuộc họp/sự việc",
+        "ket_thuc": "Thời gian kết thúc và xác nhận của các bên",
+        "thoi_gian_dia_diem": "Thời gian, địa điểm",
+        "chu_toa_thu_ky": "Chủ tọa và Thư ký",
+        "noi_nhan": "Nơi nhận"
+      },
+      "rule_id": "ND30.DOCTYPE.06",
+      "description": "Biên bản (BB): văn bản có tên loại (5a), bắt buộc thể hiện thành phần, nội dung và phần kết thúc biên bản.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "TTR": {
+      "code": "TTR",
+      "abbreviation": "TTr",
+      "name": "Tờ trình",
+      "ten_loai_text": "TỜ TRÌNH",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["kinh_gui", "su_can_thiet", "noi_dung_trinh", "noi_nhan"],
+      "optional_sections": ["can_cu", "kien_nghi", "tai_lieu_kem_theo"],
+      "section_labels": {
+        "kinh_gui": "Kính gửi",
+        "su_can_thiet": "Sự cần thiết và căn cứ trình",
+        "noi_dung_trinh": "Nội dung đề xuất trình duyệt",
+        "noi_nhan": "Nơi nhận",
+        "can_cu": "Căn cứ pháp lý",
+        "kien_nghi": "Đề xuất, kiến nghị",
+        "tai_lieu_kem_theo": "Hồ sơ, tài liệu kèm theo"
+      },
+      "rule_id": "ND30.DOCTYPE.07",
+      "description": "Tờ trình (TTr): văn bản có tên loại (5a), đề xuất cấp có thẩm quyền phê duyệt chủ trương, đề án hoặc phương án.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    },
+    "HD": {
+      "code": "HD",
+      "abbreviation": "HD",
+      "name": "Hướng dẫn",
+      "ten_loai_text": "HƯỚNG DẪN",
+      "trich_yeu_style": "5a",
+      "trich_yeu_prefix": "",
+      "required_elements": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan"
+      ],
+      "optional_elements": ["so_trang"],
+      "required_sections": ["muc_dich_pham_vi", "noi_dung_huong_dan", "to_chuc_thuc_hien", "noi_nhan"],
+      "optional_sections": ["can_cu", "phu_luc"],
+      "section_labels": {
+        "muc_dich_pham_vi": "Mục đích, đối tượng và phạm vi áp dụng",
+        "noi_dung_huong_dan": "Nội dung hướng dẫn thực hiện",
+        "to_chuc_thuc_hien": "Tổ chức thực hiện",
+        "noi_nhan": "Nơi nhận",
+        "can_cu": "Căn cứ hướng dẫn",
+        "phu_luc": "Phụ lục biểu mẫu kèm theo"
+      },
+      "rule_id": "ND30.DOCTYPE.08",
+      "description": "Hướng dẫn (HD): văn bản có tên loại (5a), quy định chi tiết trình tự, thủ tục và cách thức thực hiện nghiệp vụ.",
+      "reference": "Phụ lục I và Phụ lục III Nghị định 30/2020/NĐ-CP"
+    }
+  },
+  "severity_weights": {
+    "error": 10,
+    "warning": 4,
+    "info": 1
+  },
+  "layout": {
+    "header_table": {
+      "left_ratio": 0.42,
+      "right_ratio": 0.58
+    },
+    "signature_table": {
+      "left_ratio": 0.48,
+      "right_ratio": 0.52
+    },
+    "underline": {
+      "co_quan_ratio": 0.4,
+      "tieu_ngu_ratio": 0.68,
+      "trich_yeu_ratio": 0.4,
+      "border_sz_eighth_pt": 6,
+      "space_after_pt": 4
+    },
+    "can_cu": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": false,
+      "italic": true,
+      "align": "justify",
+      "first_line_indent_mm": 10.0,
+      "space_after_pt": 4,
+      "last_space_after_pt": 6,
+      "line_terminator": ";",
+      "last_line_terminator": ",",
+      "rule_id": "ND30.LAYOUT.01",
+      "description": "Căn cứ ban hành văn bản: chữ in nghiêng cỡ 13 đến 14, mỗi dòng kết thúc bằng dấu ';' và dòng cuối bằng dấu ','.",
+      "reference": "Phụ lục I, Phần II, mục 6 Nghị định 30/2020/NĐ-CP"
+    },
+    "kinh_gui": {
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": false,
+      "italic": false,
+      "align": "left",
+      "first_line_indent_mm": 25.0,
+      "space_after_pt": 6,
+      "prefix": "Kính gửi: "
+    },
+    "heading_levels": {
+      "1": {
+        "size_pt": { "min": 13, "max": 14, "default": 14 },
+        "bold": true,
+        "italic": false,
+        "align": "left",
+        "first_line_indent_mm": 10.0,
+        "space_before_pt": 4,
+        "space_after_pt": 4
+      },
+      "2": {
+        "size_pt": { "min": 13, "max": 14, "default": 14 },
+        "bold": false,
+        "italic": false,
+        "align": "justify",
+        "first_line_indent_mm": 10.0,
+        "space_before_pt": 0,
+        "space_after_pt": 6
+      },
+      "3": {
+        "size_pt": { "min": 13, "max": 14, "default": 14 },
+        "bold": false,
+        "italic": false,
+        "align": "justify",
+        "first_line_indent_mm": 15.0,
+        "space_before_pt": 0,
+        "space_after_pt": 4
+      }
+    },
+    "bullet": {
+      "prefix": "- ",
+      "left_indent_mm": 10.0,
+      "hanging_indent_mm": 5.0,
+      "space_after_pt": 4
+    },
+    "table": {
+      "border_sz_eighth_pt": 4,
+      "cell_margin_mm": 1.5,
+      "font_size_pt": 13,
+      "header_bold": true,
+      "space_after_pt": 6
+    },
+    "quyen_han_ky": {
+      "allowed": ["TM.", "KT.", "TL.", "TUQ."],
+      "size_pt": { "min": 13, "max": 14, "default": 14 },
+      "bold": true,
+      "italic": false,
+      "uppercase": true,
+      "align": "center",
+      "space_after_pt": 0
+    },
+    "noi_nhan_format": {
+      "bullet_prefix": "- ",
+      "luu_prefix": "- Lưu: ",
+      "luu_default": "VT"
+    },
+    "footer_meta": {
+      "size_pt": 10,
+      "italic": true,
+      "align": "left",
+      "space_after_pt": 0
+    },
+    "signature_media": {
+      "signature_width_mm": 35,
+      "stamp_width_mm": 32
+    },
+    "pdf_conversion": {
+      "timeout_seconds": 60
+    },
+    "checker": {
+      "max_score": 100,
+      "min_score": 0,
+      "grade_thresholds": {
+        "A": 90,
+        "B": 75,
+        "C": 60
+      },
+      "margin_tolerance_mm": 0.5,
+      "size_tolerance_pt": 0.5,
+      "line_spacing_tolerance": 0.05,
+      "so_ky_hieu_pattern": "^Số:\\s*\\d{2,}/[A-Za-zÀ-ỹĐđ0-9-]+$",
+      "date_extract_pattern": "ngày\\s+(\\d{1,2})\\s+tháng\\s+(\\d{1,2})\\s+năm\\s+(\\d{4})",
+      "padded_months": [1, 2],
+      "min_two_digit_value": 10
+    },
+    "proofread": {
+      "score_weights": {
+        "format": 0.7,
+        "text": 0.3
+      },
+      "allowed_abbreviations": [
+        "UBND",
+        "QĐ",
+        "CV",
+        "TB",
+        "KH",
+        "BC",
+        "TTr",
+        "ĐH",
+        "GD&ĐT",
+        "AUN-QA",
+        "CTĐT"
+      ],
+      "default_ignore_words": [
+        "QEMS",
+        "MOET",
+        "ISO",
+        "ONLYOFFICE",
+        "MinIO",
+        "LMS",
+        "ĐBCL",
+        "KĐCL",
+        "CNTT",
+        "ĐHCNTT",
+        "NĐ-CP",
+        "BGDĐT"
+      ],
+      "viet_hoa_file": "viet_hoa.json",
+      "syllables_file": "vi_syllables.txt",
+      "rules": {
+        "whitespace": {
+          "rule_id": "ND30.TEXT.01",
+          "severity": "warning",
+          "auto_fixable": true,
+          "description": "Kiểm tra khoảng trắng: không hai khoảng trắng liên tiếp, không khoảng trắng trước dấu câu (, . ; :), có khoảng trắng sau dấu câu và không khoảng trắng đầu/cuối đoạn.",
+          "reference": "Phụ lục I Nghị định 30/2020/NĐ-CP"
+        },
+        "punctuation": {
+          "rule_id": "ND30.TEXT.02",
+          "severity": "warning",
+          "auto_fixable": false,
+          "description": "Kiểm tra dấu câu: không lặp dấu câu (,, ..), đoạn nội dung kết thúc bằng dấu chấm và các dấu ngoặc cân đối.",
+          "reference": "Phụ lục I, Phần II, mục 6 Nghị định 30/2020/NĐ-CP"
+        },
+        "capitalization": {
+          "rule_id": "ND30.TEXT.03",
+          "severity": "warning",
+          "auto_fixable": false,
+          "description": "Viết hoa đầu câu, sau dấu chấm và tên cơ quan, tổ chức, chức danh theo từ điển cấu hình viet_hoa.json.",
+          "reference": "Phụ lục VI Nghị định 30/2020/NĐ-CP"
+        },
+        "abbreviations": {
+          "rule_id": "ND30.TEXT.04",
+          "severity": "warning",
+          "auto_fixable": false,
+          "description": "Chữ viết tắt ngoài danh sách cho phép cần được giải thích ở lần xuất hiện đầu tiên.",
+          "reference": "Quy chuẩn soạn thảo văn bản hành chính NĐ 30/2020/NĐ-CP"
+        },
+        "numbers_dates": {
+          "rule_id": "ND30.TEXT.05",
+          "severity": "warning",
+          "auto_fixable": false,
+          "description": "Ngày tháng trong câu văn viết theo mẫu 'ngày dd tháng m năm yyyy' (không trộn d/m/yyyy) và số liệu hàng nghìn dùng dấu chấm.",
+          "reference": "Phụ lục I, Phần II, mục 4 Nghị định 30/2020/NĐ-CP"
+        },
+        "spelling": {
+          "rule_id": "ND30.TEXT.06",
+          "severity": "info",
+          "auto_fixable": false,
+          "description": "So khớp âm tiết tiếng Việt với từ điển cục bộ resources/vi_syllables.txt để cảnh báo nghi ngờ lỗi gõ dấu hoặc thiếu dấu.",
+          "reference": "Quy chuẩn chính tả tiếng Việt trong văn bản hành chính"
+        },
+        "unicode": {
+          "rule_id": "ND30.TEXT.07",
+          "severity": "warning",
+          "auto_fixable": true,
+          "legacy_severity": "error",
+          "description": "Phát hiện ký tự tổ hợp rời (NFD) cần chuẩn hóa NFC và phát hiện lẫn bảng mã cũ (VNI/TCVN3).",
+          "reference": "Phụ lục I, Phần I, mục 3 Nghị định 30/2020/NĐ-CP (TCVN 6909:2001)"
+        }
+      }
+    },
+    "submit_gate": {
+      "mode": "warn",
+      "min_score": 75,
+      "min_reason_length": 10
+    }
+  }
+}

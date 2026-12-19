@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --qems-bg-canvas: #F5F7FA;
+  --qems-bg-surface: #FFFFFF;
+  --qems-bg-subtle: #F5F7FA;
+  --qems-bg-hover: #F1F5F9;
+  --qems-border: #E5E9F0;
+  --qems-border-strong: #CBD5E1;
+  --qems-text-primary: #1F2937;
+  --qems-text-secondary: #374151;
+  --qems-text-muted: #6B7280;
+  --qems-text-faint: #9CA3AF;
+  --qems-accent: #2563EB;
+  --qems-accent-hover: #1D4ED8;
+  --qems-accent-soft: #EAF1FF;
+  --qems-accent-border: #BFDBFE;
+  --qems-success: #16A34A;
+  --qems-warning: #D97706;
+  --qems-danger: #DC2626;
+  --qems-scroll-thumb: #CBD5E1;
+  --qems-scroll-thumb-hover: #94A3B8;
+}
+
+.dark {
+  --qems-bg-canvas: #0B1120;
+  --qems-bg-surface: #111827;
+  --qems-bg-subtle: #1E293B;
+  --qems-bg-hover: #263349;
+  --qems-border: #263244;
+  --qems-border-strong: #374151;
+  --qems-text-primary: #F1F5F9;
+  --qems-text-secondary: #CBD5E1;
+  --qems-text-muted: #94A3B8;
+  --qems-text-faint: #64748B;
+  --qems-accent: #3B82F6;
+  --qems-accent-hover: #60A5FA;
+  --qems-accent-soft: rgba(59, 130, 246, 0.16);
+  --qems-accent-border: rgba(96, 165, 250, 0.35);
+  --qems-success: #22C55E;
+  --qems-warning: #F59E0B;
+  --qems-danger: #EF4444;
+  --qems-scroll-thumb: #334155;
+  --qems-scroll-thumb-hover: #475569;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--qems-text-primary);
+    background-color: var(--qems-bg-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    color: var(--qems-text-primary);
+    background-color: var(--qems-bg-canvas);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.qems-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--qems-scroll-thumb) transparent;
+}
+
+.qems-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.qems-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.qems-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--qems-scroll-thumb);
+  border-radius: 9999px;
+}
+
+.qems-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--qems-scroll-thumb-hover);
+}

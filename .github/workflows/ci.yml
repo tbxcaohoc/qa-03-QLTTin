@@ -1,0 +1,90 @@
+name: QEMS Evidence Files CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  backend-test:
+    name: Backend (Django + PostgreSQL 16 + Pytest)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: qems_ci_db
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_dummy_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://ci_user:ci_dummy_password@127.0.0.1:5432/qems_ci_db
+      USE_SHARED_SCHEMA: "0"
+      DJANGO_SECRET_KEY: ci-dummy-django-secret-not-for-production
+      ONLYOFFICE_URL: http://127.0.0.1:8080
+      ONLYOFFICE_JWT_SECRET: ci-dummy-onlyoffice-jwt-secret
+      STORAGE_ROOT: /tmp/qems_ci_private_storage
+      ALLOW_DOCM: "0"
+      MAX_UPLOAD_MB: "50"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install LibreOffice Writer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest (isolated test_ DB)
+        run: USE_SHARED_SCHEMA=0 pytest --reuse-db -q
+
+  frontend-build:
+    name: Frontend (Lint + Production Build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: |
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          else
+            bun install
+          fi
+
+      - name: Type check & lint
+        run: bun run lint
+
+      - name: Run frontend unit tests
+        run: bun run test
+
+      - name: Build production bundle
+        run: bun run build

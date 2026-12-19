@@ -1,0 +1,6 @@
+{
+  "name": "QEMS v7 — Quản lý Minh chứng",
+  "description": "Module tạo lập, chỉnh sửa và quản lý tập tin minh chứng (nhóm D + E) trong QEMS v7.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

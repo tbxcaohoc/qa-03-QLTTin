@@ -1,0 +1,7 @@
+# Code owners cho module evidence_files (QEMS v7)
+* @qems-maintainers
+/evidence_files/ @qems-backend-leads
+/evidence_files/migrations/ @qems-dba-reviewers
+/frontend/ @qems-frontend-leads
+/src/ @qems-frontend-leads
+/.github/ @qems-devops

@@ -1,0 +1,630 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qems.local/schemas/nd30_rules.schema.json",
+  "title": "QEMS NĐ 30/2020/NĐ-CP Formatting RuleSet Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rule_set_version",
+    "effective_from",
+    "page",
+    "font",
+    "elements",
+    "doc_types",
+    "severity_weights"
+  ],
+  "properties": {
+    "rule_set_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "effective_from": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "width_mm",
+        "height_mm",
+        "orientation",
+        "margins_mm",
+        "default_margins_mm",
+        "rule_id",
+        "description",
+        "reference",
+        "margin_rules"
+      ],
+      "properties": {
+        "size": { "type": "string", "enum": ["A4"] },
+        "width_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "height_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "orientation": { "type": "string", "enum": ["portrait", "landscape"] },
+        "margins_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["top", "bottom", "left", "right"],
+          "properties": {
+            "top": { "$ref": "#/$defs/rangePair" },
+            "bottom": { "$ref": "#/$defs/rangePair" },
+            "left": { "$ref": "#/$defs/rangePair" },
+            "right": { "$ref": "#/$defs/rangePair" }
+          }
+        },
+        "default_margins_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["top", "bottom", "left", "right"],
+          "properties": {
+            "top": { "type": "number", "minimum": 0 },
+            "bottom": { "type": "number", "minimum": 0 },
+            "left": { "type": "number", "minimum": 0 },
+            "right": { "type": "number", "minimum": 0 }
+          }
+        },
+        "rule_id": { "$ref": "#/$defs/ruleId" },
+        "description": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string", "minLength": 1 },
+        "margin_rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["top", "bottom", "left", "right"],
+          "properties": {
+            "top": { "$ref": "#/$defs/ruleMeta" },
+            "bottom": { "$ref": "#/$defs/ruleMeta" },
+            "left": { "$ref": "#/$defs/ruleMeta" },
+            "right": { "$ref": "#/$defs/ruleMeta" }
+          }
+        }
+      }
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "color", "rule_id", "description", "reference"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "color": { "type": "string", "pattern": "^[0-9A-Fa-f]{6}$" },
+        "rule_id": { "$ref": "#/$defs/ruleId" },
+        "description": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "elements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quoc_hieu",
+        "tieu_ngu",
+        "co_quan",
+        "so_ky_hieu",
+        "dia_danh_ngay",
+        "ten_loai",
+        "trich_yeu",
+        "noi_dung",
+        "chuc_vu_ky",
+        "ho_ten_ky",
+        "noi_nhan",
+        "so_trang"
+      ],
+      "properties": {
+        "quoc_hieu": { "$ref": "#/$defs/elementSpec" },
+        "tieu_ngu": { "$ref": "#/$defs/elementSpec" },
+        "co_quan": { "$ref": "#/$defs/elementSpec" },
+        "so_ky_hieu": { "$ref": "#/$defs/elementSpec" },
+        "dia_danh_ngay": { "$ref": "#/$defs/elementSpec" },
+        "ten_loai": { "$ref": "#/$defs/elementSpec" },
+        "trich_yeu": { "$ref": "#/$defs/elementSpec" },
+        "noi_dung": { "$ref": "#/$defs/elementSpec" },
+        "chuc_vu_ky": { "$ref": "#/$defs/elementSpec" },
+        "ho_ten_ky": { "$ref": "#/$defs/elementSpec" },
+        "noi_nhan": { "$ref": "#/$defs/elementSpec" },
+        "so_trang": { "$ref": "#/$defs/elementSpec" }
+      }
+    },
+    "doc_types": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["QD", "CV", "TB", "KH", "BC", "BB", "TTR", "HD"],
+      "properties": {
+        "QD": { "$ref": "#/$defs/docTypeSpec" },
+        "CV": { "$ref": "#/$defs/docTypeSpec" },
+        "TB": { "$ref": "#/$defs/docTypeSpec" },
+        "KH": { "$ref": "#/$defs/docTypeSpec" },
+        "BC": { "$ref": "#/$defs/docTypeSpec" },
+        "BB": { "$ref": "#/$defs/docTypeSpec" },
+        "TTR": { "$ref": "#/$defs/docTypeSpec" },
+        "HD": { "$ref": "#/$defs/docTypeSpec" }
+      }
+    },
+    "severity_weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error", "warning", "info"],
+      "properties": {
+        "error": { "type": "integer", "minimum": 1 },
+        "warning": { "type": "integer", "minimum": 1 },
+        "info": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "layout": { "$ref": "#/$defs/layoutSpec" }
+  },
+  "$defs": {
+    "ruleId": {
+      "type": "string",
+      "pattern": "^ND30\\.[A-Z0-9_]+\\.[0-9]{2,}$"
+    },
+    "ruleMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "description", "reference"],
+      "properties": {
+        "rule_id": { "$ref": "#/$defs/ruleId" },
+        "description": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "rangePair": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "minimum": 0 }
+    },
+    "numericRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "default"],
+      "properties": {
+        "min": { "type": "number", "minimum": 0 },
+        "max": { "type": "number", "minimum": 0 },
+        "default": { "type": "number", "minimum": 0 }
+      }
+    },
+    "alignEnum": {
+      "type": "string",
+      "enum": ["left", "center", "right", "justify"]
+    },
+    "elementVariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size_pt", "bold", "italic", "uppercase", "align", "space_after_pt"],
+      "properties": {
+        "size_pt": { "$ref": "#/$defs/numericRange" },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "uppercase": { "type": "boolean" },
+        "align": { "$ref": "#/$defs/alignEnum" },
+        "space_after_pt": { "type": "number", "minimum": 0 },
+        "underline_rule": { "type": "boolean" },
+        "prefix": { "type": "string" }
+      }
+    },
+    "elementSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size_pt",
+        "bold",
+        "italic",
+        "uppercase",
+        "align",
+        "space_after_pt",
+        "rule_id",
+        "description",
+        "reference"
+      ],
+      "properties": {
+        "size_pt": { "$ref": "#/$defs/numericRange" },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "uppercase": { "type": "boolean" },
+        "align": { "$ref": "#/$defs/alignEnum" },
+        "space_after_pt": { "type": "number", "minimum": 0 },
+        "rule_id": { "$ref": "#/$defs/ruleId" },
+        "description": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string", "minLength": 1 },
+        "default_text": { "type": "string" },
+        "prefix": { "type": "string" },
+        "underline_rule": { "type": "boolean" },
+        "parent_org_bold": { "type": "boolean" },
+        "line_spacing": { "$ref": "#/$defs/numericRange" },
+        "first_line_indent_mm": { "$ref": "#/$defs/numericRange" },
+        "position": { "type": "string", "minLength": 1 },
+        "show_on_first_page": { "type": "boolean" },
+        "variants": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/elementVariant" }
+        },
+        "header": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "size_pt", "bold", "italic"],
+          "properties": {
+            "text": { "type": "string", "minLength": 1 },
+            "size_pt": { "$ref": "#/$defs/numericRange" },
+            "bold": { "type": "boolean" },
+            "italic": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "docTypeSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "abbreviation",
+        "name",
+        "ten_loai_text",
+        "trich_yeu_style",
+        "trich_yeu_prefix",
+        "required_elements",
+        "optional_elements",
+        "required_sections",
+        "optional_sections",
+        "section_labels",
+        "rule_id",
+        "description",
+        "reference"
+      ],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "abbreviation": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "ten_loai_text": { "type": "string" },
+        "trich_yeu_style": { "type": "string", "enum": ["5a", "5b"] },
+        "trich_yeu_prefix": { "type": "string" },
+        "required_elements": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "optional_elements": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "required_sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "optional_sections": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "section_labels": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "rule_id": { "$ref": "#/$defs/ruleId" },
+        "description": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "headingLevelSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size_pt", "bold", "italic", "align", "first_line_indent_mm", "space_before_pt", "space_after_pt"],
+      "properties": {
+        "size_pt": { "$ref": "#/$defs/numericRange" },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "align": { "$ref": "#/$defs/alignEnum" },
+        "first_line_indent_mm": { "type": "number", "minimum": 0 },
+        "space_before_pt": { "type": "number", "minimum": 0 },
+        "space_after_pt": { "type": "number", "minimum": 0 }
+      }
+    },
+    "layoutSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "header_table",
+        "signature_table",
+        "underline",
+        "can_cu",
+        "kinh_gui",
+        "heading_levels",
+        "bullet",
+        "table",
+        "quyen_han_ky",
+        "noi_nhan_format",
+        "footer_meta",
+        "signature_media",
+        "pdf_conversion",
+        "checker"
+      ],
+      "properties": {
+        "checker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_score",
+            "min_score",
+            "grade_thresholds",
+            "margin_tolerance_mm",
+            "size_tolerance_pt",
+            "line_spacing_tolerance",
+            "so_ky_hieu_pattern",
+            "date_extract_pattern",
+            "padded_months",
+            "min_two_digit_value"
+          ],
+          "properties": {
+            "max_score": { "type": "integer", "minimum": 1 },
+            "min_score": { "type": "integer", "minimum": 0 },
+            "grade_thresholds": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["A", "B", "C"],
+              "properties": {
+                "A": { "type": "integer", "minimum": 0 },
+                "B": { "type": "integer", "minimum": 0 },
+                "C": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "margin_tolerance_mm": { "type": "number", "minimum": 0 },
+            "size_tolerance_pt": { "type": "number", "minimum": 0 },
+            "line_spacing_tolerance": { "type": "number", "minimum": 0 },
+            "so_ky_hieu_pattern": { "type": "string", "minLength": 1 },
+            "date_extract_pattern": { "type": "string", "minLength": 1 },
+            "padded_months": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "min_two_digit_value": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "header_table": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["left_ratio", "right_ratio"],
+          "properties": {
+            "left_ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "right_ratio": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "signature_table": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["left_ratio", "right_ratio"],
+          "properties": {
+            "left_ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "right_ratio": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "underline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["co_quan_ratio", "tieu_ngu_ratio", "trich_yeu_ratio", "border_sz_eighth_pt", "space_after_pt"],
+          "properties": {
+            "co_quan_ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "tieu_ngu_ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "trich_yeu_ratio": { "type": "number", "exclusiveMinimum": 0 },
+            "border_sz_eighth_pt": { "type": "integer", "minimum": 1 },
+            "space_after_pt": { "type": "number", "minimum": 0 }
+          }
+        },
+        "can_cu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "size_pt",
+            "bold",
+            "italic",
+            "align",
+            "first_line_indent_mm",
+            "space_after_pt",
+            "last_space_after_pt",
+            "line_terminator",
+            "last_line_terminator",
+            "rule_id",
+            "description",
+            "reference"
+          ],
+          "properties": {
+            "size_pt": { "$ref": "#/$defs/numericRange" },
+            "bold": { "type": "boolean" },
+            "italic": { "type": "boolean" },
+            "align": { "$ref": "#/$defs/alignEnum" },
+            "first_line_indent_mm": { "type": "number", "minimum": 0 },
+            "space_after_pt": { "type": "number", "minimum": 0 },
+            "last_space_after_pt": { "type": "number", "minimum": 0 },
+            "line_terminator": { "type": "string", "minLength": 1 },
+            "last_line_terminator": { "type": "string", "minLength": 1 },
+            "rule_id": { "$ref": "#/$defs/ruleId" },
+            "description": { "type": "string", "minLength": 1 },
+            "reference": { "type": "string", "minLength": 1 }
+          }
+        },
+        "kinh_gui": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size_pt", "bold", "italic", "align", "first_line_indent_mm", "space_after_pt", "prefix"],
+          "properties": {
+            "size_pt": { "$ref": "#/$defs/numericRange" },
+            "bold": { "type": "boolean" },
+            "italic": { "type": "boolean" },
+            "align": { "$ref": "#/$defs/alignEnum" },
+            "first_line_indent_mm": { "type": "number", "minimum": 0 },
+            "space_after_pt": { "type": "number", "minimum": 0 },
+            "prefix": { "type": "string", "minLength": 1 }
+          }
+        },
+        "heading_levels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["1", "2", "3"],
+          "properties": {
+            "1": { "$ref": "#/$defs/headingLevelSpec" },
+            "2": { "$ref": "#/$defs/headingLevelSpec" },
+            "3": { "$ref": "#/$defs/headingLevelSpec" }
+          }
+        },
+        "bullet": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prefix", "left_indent_mm", "hanging_indent_mm", "space_after_pt"],
+          "properties": {
+            "prefix": { "type": "string", "minLength": 1 },
+            "left_indent_mm": { "type": "number", "minimum": 0 },
+            "hanging_indent_mm": { "type": "number", "minimum": 0 },
+            "space_after_pt": { "type": "number", "minimum": 0 }
+          }
+        },
+        "table": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["border_sz_eighth_pt", "cell_margin_mm", "font_size_pt", "header_bold", "space_after_pt"],
+          "properties": {
+            "border_sz_eighth_pt": { "type": "integer", "minimum": 1 },
+            "cell_margin_mm": { "type": "number", "minimum": 0 },
+            "font_size_pt": { "type": "number", "minimum": 1 },
+            "header_bold": { "type": "boolean" },
+            "space_after_pt": { "type": "number", "minimum": 0 }
+          }
+        },
+        "quyen_han_ky": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed", "size_pt", "bold", "italic", "uppercase", "align", "space_after_pt"],
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "size_pt": { "$ref": "#/$defs/numericRange" },
+            "bold": { "type": "boolean" },
+            "italic": { "type": "boolean" },
+            "uppercase": { "type": "boolean" },
+            "align": { "$ref": "#/$defs/alignEnum" },
+            "space_after_pt": { "type": "number", "minimum": 0 }
+          }
+        },
+        "noi_nhan_format": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bullet_prefix", "luu_prefix", "luu_default"],
+          "properties": {
+            "bullet_prefix": { "type": "string", "minLength": 1 },
+            "luu_prefix": { "type": "string", "minLength": 1 },
+            "luu_default": { "type": "string", "minLength": 1 }
+          }
+        },
+        "footer_meta": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size_pt", "italic", "align", "space_after_pt"],
+          "properties": {
+            "size_pt": { "type": "number", "minimum": 1 },
+            "italic": { "type": "boolean" },
+            "align": { "$ref": "#/$defs/alignEnum" },
+            "space_after_pt": { "type": "number", "minimum": 0 }
+          }
+        },
+        "signature_media": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["signature_width_mm", "stamp_width_mm"],
+          "properties": {
+            "signature_width_mm": { "type": "number", "exclusiveMinimum": 0 },
+            "stamp_width_mm": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "pdf_conversion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["timeout_seconds"],
+          "properties": {
+            "timeout_seconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "proofread": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score_weights",
+            "allowed_abbreviations",
+            "default_ignore_words",
+            "viet_hoa_file",
+            "syllables_file",
+            "rules"
+          ],
+          "properties": {
+            "score_weights": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["format", "text"],
+              "properties": {
+                "format": { "type": "number", "minimum": 0, "maximum": 1 },
+                "text": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            },
+            "allowed_abbreviations": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "default_ignore_words": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "viet_hoa_file": { "type": "string", "minLength": 1 },
+            "syllables_file": { "type": "string", "minLength": 1 },
+            "rules": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "whitespace",
+                "punctuation",
+                "capitalization",
+                "abbreviations",
+                "numbers_dates",
+                "spelling",
+                "unicode"
+              ],
+              "properties": {
+                "whitespace": { "$ref": "#/$defs/proofreadRuleSpec" },
+                "punctuation": { "$ref": "#/$defs/proofreadRuleSpec" },
+                "capitalization": { "$ref": "#/$defs/proofreadRuleSpec" },
+                "abbreviations": { "$ref": "#/$defs/proofreadRuleSpec" },
+                "numbers_dates": { "$ref": "#/$defs/proofreadRuleSpec" },
+                "spelling": { "$ref": "#/$defs/proofreadRuleSpec" },
+                "unicode": { "$ref": "#/$defs/proofreadRuleSpec" }
+              }
+            }
+          }
+        },
+        "submit_gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "min_score", "min_reason_length"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["warn", "block", "off"] },
+            "min_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "min_reason_length": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "proofreadRuleSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "severity", "auto_fixable", "description", "reference"],
+      "properties": {
+        "rule_id": { "$ref": "#/$defs/ruleId" },
+        "severity": { "type": "string", "enum": ["error", "warning", "info"] },
+        "legacy_severity": { "type": "string", "enum": ["error", "warning", "info"] },
+        "auto_fixable": { "type": "boolean" },
+        "description": { "type": "string", "minLength": 1 },
+        "reference": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

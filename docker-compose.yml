@@ -1,0 +1,53 @@
+# CHỈ DÙNG CHO DEV / TEST LOCAL — TUYỆT ĐỐI KHÔNG TRỎ VÀO CSDL DÙNG CHUNG THẬT.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qems_evidence_local_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qems_local_dev
+      POSTGRES_USER: qems_dev
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:-qems_dev_pass}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - qems_local_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qems_dev -d qems_local_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  onlyoffice:
+    image: onlyoffice/documentserver:8.2
+    container_name: qems_evidence_local_onlyoffice
+    restart: unless-stopped
+    environment:
+      JWT_ENABLED: "true"
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?Vui long dat ONLYOFFICE_JWT_SECRET trong file .env}
+      JWT_HEADER: Authorization
+      JWT_IN_BODY: "true"
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - qems_local_onlyoffice_data:/var/www/onlyoffice/Data
+      - qems_local_onlyoffice_logs:/var/log/onlyoffice
+
+  # Dịch vụ tùy chọn nếu máy dev chưa cài sẵn LibreOffice:
+  # Chạy bằng: docker compose --profile libreoffice up -d
+  libreoffice:
+    image: linuxserver/libreoffice:latest
+    container_name: qems_evidence_local_libreoffice
+    profiles: ["libreoffice"]
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - qems_local_libreoffice_work:/workspace
+
+volumes:
+  qems_local_dev_pgdata:
+  qems_local_onlyoffice_data:
+  qems_local_onlyoffice_logs:
+  qems_local_libreoffice_work:

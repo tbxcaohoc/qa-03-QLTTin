@@ -1,0 +1,89 @@
+{
+  "ten_co_quan_chu_quan": "BỘ GIÁO DỤC VÀ ĐÀO TẠO",
+  "ten_co_quan": "TRƯỜNG ĐẠI HỌC CÔNG NGHỆ MẪU QEMS",
+  "ky_hieu_co_quan": "ĐHM",
+  "dia_danh": "TP. Hồ Chí Minh",
+  "dia_chi": "Số 01 Đường Mẫu, Phường Trung Tâm, TP. Mẫu",
+  "email": "vanthu@qems-example.edu.vn",
+  "website": "https://qems-example.edu.vn",
+  "dien_thoai": "028-0000-0000",
+  "fax": "028-0000-0001",
+  "danh_sach_nguoi_ky": [
+    {
+      "ho_ten": "Nguyễn Văn An",
+      "chuc_vu": "HIỆU TRƯỞNG",
+      "quyen_han_mac_dinh": null
+    },
+    {
+      "ho_ten": "Trần Thị Bình",
+      "chuc_vu": "PHÓ HIỆU TRƯỞNG",
+      "quyen_han_mac_dinh": "KT."
+    },
+    {
+      "ho_ten": "Lê Minh Châu",
+      "chuc_vu": "TRƯỞNG PHÒNG ĐBCL",
+      "quyen_han_mac_dinh": "TL."
+    }
+  ],
+  "danh_sach_don_vi_soan": [
+    {
+      "ma_vt": "ĐBCL",
+      "ten": "Phòng Đảm bảo chất lượng"
+    },
+    {
+      "ma_vt": "ĐT",
+      "ten": "Phòng Đào tạo"
+    },
+    {
+      "ma_vt": "CNTT",
+      "ten": "Khoa Công nghệ Thông tin"
+    },
+    {
+      "ma_vt": "VP",
+      "ten": "Văn phòng Trường"
+    }
+  ],
+  "noi_nhan_mac_dinh": {
+    "QD": [
+      "Như Điều 3",
+      "Ban Giám hiệu",
+      "Phòng ĐBCL",
+      "Lưu: VT, ĐBCL."
+    ],
+    "CV": [
+      "Như trên",
+      "Ban Giám hiệu (để b/c)",
+      "Lưu: VT, VP."
+    ],
+    "TB": [
+      "Các đơn vị thuộc Trường",
+      "Ban Giám hiệu",
+      "Lưu: VT, ĐT."
+    ],
+    "KH": [
+      "Ban Giám hiệu",
+      "Các Khoa, Phòng liên quan",
+      "Lưu: VT, ĐBCL."
+    ],
+    "BC": [
+      "Hội đồng Tự đánh giá",
+      "Ban Giám hiệu",
+      "Lưu: VT, ĐBCL."
+    ],
+    "BB": [
+      "Thành viên dự họp",
+      "Phòng ĐBCL",
+      "Lưu: VT."
+    ],
+    "TTR": [
+      "Ban Giám hiệu",
+      "Phòng Kế hoạch - Tài chính",
+      "Lưu: VT, VP."
+    ],
+    "HD": [
+      "Các Khoa, Bộ môn",
+      "Phòng ĐBCL",
+      "Lưu: VT, ĐBCL."
+    ]
+  }
+}

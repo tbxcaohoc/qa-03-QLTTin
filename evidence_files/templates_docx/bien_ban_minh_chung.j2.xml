@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p>
+      <w:r>
+        <w:rPr><w:b/></w:rPr>
+        <w:t>{{ org_unit_name }}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:rPr><w:b/></w:rPr>
+        <w:t>MINH CHỨNG KIỂM ĐỊNH CHẤT LƯỢNG — MÃ: {{ evidence_code }}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:t>Tên minh chứng: {{ evidence_title }}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:t>Chương trình đào tạo: {{ training_program_name }}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:t>Số văn bản / Quyết định: {{ document_number }} — Ngày ban hành: {{ issued_date }}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:t>Nội dung tóm tắt:</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:t>{{ summary_content }}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:t>Người lập minh chứng: {{ signer_name }}</w:t></w:r>
+    </w:p>
+  </w:body>
+</w:document>

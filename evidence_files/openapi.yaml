@@ -1,0 +1,371 @@
+openapi: 3.0.3
+info:
+  title: QEMS v7 — Evidence Files Module API (Groups D + E)
+  version: 1.0.0
+  description: API độc lập quản lý tạo lập, biên tập OnlyOffice, tải lên, lịch sử phiên bản và phê duyệt minh chứng.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/evidences/tree/:
+    get:
+      summary: Cây minh chứng TC -> Tiêu chí -> Minh chứng
+      parameters:
+        - in: query
+          name: standard_set_version_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: program_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: status
+          schema: { type: string, enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, SUPERSEDED] }
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cây phân cấp tiêu chuẩn - tiêu chí - minh chứng
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvidenceTreeResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/evidences/:
+    get:
+      summary: Danh sách minh chứng cho Phê duyệt & Log và Tìm nhanh mã / tên
+      parameters:
+        - in: query
+          name: program_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: major_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: standard_set_version_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: Danh sách minh chứng đã lọc
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvidenceListResponse" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /generate/:
+    post:
+      summary: Sinh DOCX + PDF từ mẫu document_template APPROVED (phân hệ B)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requirement_id]
+              properties:
+                requirement_id: { type: string, format: uuid }
+                context: { type: object }
+      responses:
+        "200": { description: Phiên bản DRAFT mới cùng link tải DOCX/PDF }
+        "400": { description: Thiếu mẫu APPROVED hoặc requirement không hợp lệ }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/evidences/{evidence_id}/upload/:
+    post:
+      summary: Tải lên tập tin minh chứng Word/PDF ngoài
+      parameters:
+        - in: path
+          name: evidence_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                language_code: { type: string, default: vi }
+                program_id: { type: string, format: uuid }
+                requirement_id: { type: string, format: uuid }
+      responses:
+        "201": { description: Tạo evidence_version mới trạng thái DRAFT }
+        "400": { description: Sai định dạng/MIME/magic bytes hoặc .docm bị chặn }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/evidences/{evidence_id}/versions/:
+    get:
+      summary: Danh sách phiên bản minh chứng (tab Lịch sử phiên bản)
+      parameters:
+        - in: path
+          name: evidence_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Danh sách phiên bản sắp xếp version_no giảm dần }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/evidences/{evidence_id}/replace/:
+    post:
+      summary: Thay thế phiên bản hiện hành (không xóa bản cũ, không xếp hộp H)
+      parameters:
+        - in: path
+          name: evidence_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_version_id, new_version_id]
+              properties:
+                old_version_id: { type: string, format: uuid }
+                new_version_id: { type: string, format: uuid }
+                reason: { type: string }
+      responses:
+        "200": { description: Đã chuyển bản cũ SUPERSEDED và cập nhật current_version }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/evidence-versions/{version_id}/editor-config/:
+    get:
+      summary: Lấy cấu hình OnlyOffice đã ký JWT HS256 và mở doc_edit_session
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Cấu hình OnlyOffice + session_id }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Đang có người dùng khác mở biên tập }
+  /onlyoffice/callback/{version_id}/:
+    post:
+      summary: Callback OnlyOffice DocumentServer (xác thực HS256 JWT)
+      security:
+        - onlyofficeJwt: []
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: "{\"error\": 0}" }
+        "403": { description: Sai chữ ký JWT OnlyOffice }
+  /api/evidence-versions/{version_id}/edit-sessions/:
+    post:
+      summary: Mở phiên biên tập doc_edit_session (OPENED)
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Phiên OPENED mới }
+        "409": { description: Đang có phiên còn hạn của người dùng khác }
+  /api/edit-sessions/{session_id}/heartbeat/:
+    post:
+      summary: Gia hạn mốc last_seen_at cho phiên biên tập
+      parameters:
+        - in: path
+          name: session_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã cập nhật last_seen_at }
+  /api/edit-sessions/{session_id}/abort/:
+    post:
+      summary: Hủy phiên biên tập (ABORTED) khi đóng tab
+      parameters:
+        - in: path
+          name: session_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã chuyển ABORTED }
+  /api/evidence-versions/{version_id}/download/:
+    get:
+      summary: Tải xuống tập tin minh chứng theo định dạng docx hoặc pdf
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: format
+          schema: { type: string, enum: [docx, pdf] }
+      responses:
+        "200": { description: Stream tệp với Content-Disposition <Mã MC>_v<no>.<ext> }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/evidence-versions/{version_id}/preview/:
+    get:
+      summary: Xem trước PDF inline (chuyển LibreOffice 1 lần và cache vào pdf_file_id)
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Stream PDF inline }
+        "502": { description: Lỗi chuyển đổi LibreOffice }
+  /api/evidence-versions/{version_id}/restore/:
+    post:
+      summary: Khôi phục phiên bản bất biến (tạo DRAFT mới source=RESTORE)
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Phiên bản DRAFT mới }
+  /api/evidence-versions/compare/:
+    get:
+      summary: So sánh metadata và diff DOCX JSON giữa 2 phiên bản
+      parameters:
+        - in: query
+          name: a
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: b
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Metadata A/B và unified text diff }
+  /api/evidence-versions/{version_id}/submit/:
+    post:
+      summary: Gửi phê duyệt phiên bản DRAFT (yêu cầu link is_primary=true nếu requirement mandatory)
+      parameters:
+        - in: path
+          name: version_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Tạo approval_event SUBMIT }
+        "400": { description: Thiếu link is_primary=true cho requirement mandatory hoặc sai trạng thái }
+        "409": { description: Đã SUBMITTED hoặc APPROVED }
+  /api/approval-events/{approval_event_id}/approve/:
+    post:
+      summary: Phê duyệt minh chứng (cập nhật current_version, không tự tạo evidence_placement)
+      parameters:
+        - in: path
+          name: approval_event_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã APPROVED và cập nhật evidence_current_version }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Đã APPROVED trước đó }
+  /api/approval-events/{approval_event_id}/reject/:
+    post:
+      summary: Từ chối phê duyệt (bắt buộc reason)
+      parameters:
+        - in: path
+          name: approval_event_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: Đã chuyển REJECTED }
+        "400": { description: Thiếu lý do từ chối }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/nd30/institution-profile/:
+    get:
+      summary: Lấy hồ sơ cơ quan ban hành văn bản (chỉ đọc từ Phân hệ A / cấu hình)
+      parameters:
+        - in: query
+          name: program_id
+          schema: { type: string }
+      responses:
+        "200": { description: Thông tin cơ quan, danh sách người ký, đơn vị soạn, nơi nhận mặc định }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Không tìm thấy hồ sơ cơ quan }
+  /api/nd30/next-number/:
+    get:
+      summary: Gợi ý số và ký hiệu văn bản tiếp theo (không ghi CSDL)
+      parameters:
+        - in: query
+          name: doc_type
+          required: true
+          schema: { type: string, enum: [QD, CV, TB, KH, BC, BB, TTR, HD] }
+        - in: query
+          name: year
+          schema: { type: integer, example: 2026 }
+        - in: query
+          name: program_id
+          schema: { type: string }
+        - in: query
+          name: don_vi_soan
+          schema: { type: string }
+      responses:
+        "200": { description: Số văn bản gợi ý tiếp theo và ký hiệu NĐ 30/2020 }
+        "400": { description: Thiếu hoặc sai doc_type / year }
+        "403": { $ref: "#/components/responses/Forbidden" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    onlyofficeJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Forbidden:
+      description: Không có quyền theo phân hệ A (HTTP 403)
+  schemas:
+    EvidenceItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, example: H1.01.01.01 }
+        title: { type: string }
+        assignee_name: { type: string }
+        status: { type: string }
+        status_label: { type: string, example: Đang soạn }
+        current_version_id: { type: string, format: uuid, nullable: true }
+        latest_version_id: { type: string, format: uuid, nullable: true }
+        pending_approval_event_id: { type: string, format: uuid, nullable: true }
+    EvidenceTreeResponse:
+      type: object
+      properties:
+        standard_set_version_id: { type: string, format: uuid, nullable: true }
+        program_id: { type: string, format: uuid, nullable: true }
+        standards:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              code: { type: string }
+              name: { type: string }
+              criteria:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    code: { type: string }
+                    name: { type: string }
+                    evidences:
+                      type: array
+                      items: { $ref: "#/components/schemas/EvidenceItem" }
+    EvidenceListResponse:
+      type: object
+      properties:
+        count: { type: integer }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/EvidenceItem" }
