@@ -2,6 +2,7 @@ import React from "react";
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./layouts/AppShell";
 import ForbiddenPage from "./pages/ForbiddenPage";
+import KhoVatLyPage from "./pages/KhoVatLyPage";
 import Nd30RulesPage from "./pages/Nd30RulesPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PheDuyetLogPage from "./pages/PheDuyetLogPage";
@@ -76,7 +77,7 @@ export default function App() {
         <Route path="/phe-duyet-log" element={<PheDuyetLogPage />} />
         <Route path="/soan-thao-dich" element={<SoanThaoDichPage />} />
         <Route path="/ma-tran-doi-sanh" element={<PlaceholderPage title="Ma trận đối sánh" />} />
-        <Route path="/kho-vat-ly" element={<PlaceholderPage title="Kho vật lý" />} />
+        <Route path="/kho-vat-ly" element={<KhoVatLyPage />} />
         <Route path="/nganh-bo-chuan" element={<PlaceholderPage title="Ngành & Bộ chuẩn" />} />
         <Route
           path="/quy-tac-the-thuc"

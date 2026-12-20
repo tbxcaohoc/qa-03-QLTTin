@@ -1,0 +1,217 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "QEMS v7 — Phân hệ Soạn thảo & Kho minh chứng API",
+    "version": "1.0.0",
+    "description": "Đặc tả API thống nhất cho phân hệ Soạn thảo minh chứng (NĐ 30/2020/NĐ-CP), Kho vật lý cục bộ và điểm khởi chạy Python `app.main:app`."
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8003", "description": "Local computer" },
+    { "url": "http://localhost:8003", "description": "Localhost alias" }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Kiểm tra trạng thái dịch vụ",
+        "responses": {
+          "200": {
+            "description": "Dịch vụ hoạt động bình thường",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "ok",
+                  "service": "QEMS v7 — Phân hệ Soạn thảo & Kho minh chứng",
+                  "version": "1.0.0",
+                  "port": 8003
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/db": {
+      "get": {
+        "summary": "Kiểm tra kết nối PostgreSQL",
+        "responses": {
+          "200": {
+            "description": "Trạng thái kết nối PostgreSQL",
+            "content": {
+              "application/json": {
+                "example": { "ok": true, "database": "qa_db" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/catalog": {
+      "get": {
+        "summary": "Danh mục bộ lọc ngữ cảnh (cấp, ngành, CTĐT, bộ chuẩn)",
+        "responses": {
+          "200": { "description": "Danh sách phân cấp ngữ cảnh" }
+        }
+      }
+    },
+    "/api/v1/evidence/tree": {
+      "get": {
+        "summary": "Cây minh chứng Tiêu chuẩn -> Tiêu chí -> Minh chứng",
+        "responses": {
+          "200": { "description": "Dữ liệu cây minh chứng" }
+        }
+      }
+    },
+    "/api/v1/nd30/rules": {
+      "get": {
+        "summary": "Thông tin bộ quy tắc thể thức Nghị định 30/2020/NĐ-CP",
+        "responses": {
+          "200": {
+            "description": "Cấu hình bộ quy tắc NĐ 30",
+            "content": {
+              "application/json": {
+                "example": {
+                  "available": true,
+                  "rule_set_version": "ND30-2020.1",
+                  "source": "evidence_files/nd30/rules/nd30_2020.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/physical-storage/status": {
+      "get": {
+        "summary": "Xem cấu trúc cây thư mục vật lý `kho_minh_chung/`",
+        "responses": {
+          "200": {
+            "description": "Ảnh chụp cây thư mục và dung lượng kho vật lý",
+            "content": {
+              "application/json": {
+                "example": {
+                  "rootFolderName": "kho_minh_chung",
+                  "totalDirs": 48,
+                  "totalFiles": 124,
+                  "totalBytes": 1843200,
+                  "tree": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/physical-storage/sync-tree": {
+      "post": {
+        "summary": "Đồng bộ toàn bộ cấu trúc thư mục cây minh chứng xuống đĩa cục bộ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "items": [
+                  {
+                    "folder": {
+                      "standardSetCode": "MOET-04-2025",
+                      "programCode": "CNTT-UD",
+                      "standardCode": "TC 1",
+                      "criterionCode": "1.1",
+                      "evidenceCode": "H1.01.01.01"
+                    },
+                    "meta": {
+                      "id": "ev-1",
+                      "code": "H1.01.01.01",
+                      "title": "Quyết định ban hành mục tiêu và CĐR",
+                      "status": "DRAFT"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Đã đồng bộ thư mục và chỉ mục danh_muc_minh_chung.json" },
+          "400": { "description": "Dữ liệu đầu vào không hợp lệ" }
+        }
+      }
+    },
+    "/api/physical-storage/save-file": {
+      "post": {
+        "summary": "Lưu tệp minh chứng (.docx/.pdf) vào đúng thư mục cây trên đĩa cục bộ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "folder": {
+                  "standardSetCode": "MOET-04-2025",
+                  "programCode": "CNTT-UD",
+                  "standardCode": "TC 1",
+                  "criterionCode": "1.1",
+                  "evidenceCode": "H1.01.01.01"
+                },
+                "meta": {
+                  "id": "ev-1",
+                  "code": "H1.01.01.01",
+                  "title": "Quyết định ban hành mục tiêu và CĐR",
+                  "status": "DRAFT"
+                },
+                "fileName": "H1.01.01.01_v1.docx",
+                "contentBase64": "<BASE64_CONTENT>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Lưu tệp thành công và trả mã băm SHA-256" },
+          "400": { "description": "Từ chối định dạng (ví dụ .docm) hoặc đường dẫn không hợp lệ" }
+        }
+      }
+    },
+    "/api/physical-storage/download": {
+      "get": {
+        "summary": "Tải một tệp từ kho vật lý",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Luồng tệp đính kèm (X-Content-Type-Options: nosniff)" },
+          "400": { "description": "Đường dẫn hoặc định dạng không hợp lệ" }
+        }
+      }
+    },
+    "/api/physical-storage/backup-zip": {
+      "get": {
+        "summary": "Tải toàn bộ thư mục kho vật lý dưới dạng tệp sao lưu ZIP (UTF-8)",
+        "responses": {
+          "200": {
+            "description": "Tệp QEMS_kho_minh_chung_YYYY-MM-DD.zip",
+            "content": { "application/zip": {} }
+          }
+        }
+      }
+    },
+    "/api/physical-storage/open-folder": {
+      "post": {
+        "summary": "Mở thư mục kho vật lý trong File Explorer (chỉ loopback)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": { "relativePath": "" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Đã gửi lệnh mở thư mục" },
+          "403": { "description": "Chỉ cho phép gọi từ máy tính cục bộ" }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import React from "react";
-import { ChevronLeft, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, FolderArchive, X } from "lucide-react";
 
 export default function TreeToolbar({
   totalCount = 0,
@@ -19,15 +20,25 @@ export default function TreeToolbar({
             {totalCount}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          title={isDrawer ? "Đóng Cây minh chứng" : "Thu gọn Cây minh chứng"}
-          aria-label={isDrawer ? "Đóng Cây minh chứng" : "Thu gọn Cây minh chứng"}
-          className="p-1 rounded-md text-[var(--qems-text-muted)] hover:text-[var(--qems-text-primary)] hover:bg-[var(--qems-bg-hover)] transition-colors"
-        >
-          {isDrawer ? <X className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <Link
+            to="/kho-vat-ly"
+            title="Mở Kho vật lý & sao lưu tệp minh chứng"
+            aria-label="Mở Kho vật lý"
+            className="p-1 rounded-md text-[var(--qems-text-muted)] hover:text-[var(--qems-accent)] hover:bg-[var(--qems-accent-soft)] transition-colors"
+          >
+            <FolderArchive className="w-4 h-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={isDrawer ? "Đóng Cây minh chứng" : "Thu gọn Cây minh chứng"}
+            aria-label={isDrawer ? "Đóng Cây minh chứng" : "Thu gọn Cây minh chứng"}
+            className="p-1 rounded-md text-[var(--qems-text-muted)] hover:text-[var(--qems-text-primary)] hover:bg-[var(--qems-bg-hover)] transition-colors"
+          >
+            {isDrawer ? <X className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        </div>
       </div>
 
       <div className="flex items-center gap-1.5">

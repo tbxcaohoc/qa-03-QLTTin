@@ -16,6 +16,7 @@ staticfiles/
 media/
 storage/
 .private_evidence_storage/
+kho_minh_chung/
 
 # Pytest & Coverage
 .pytest_cache/

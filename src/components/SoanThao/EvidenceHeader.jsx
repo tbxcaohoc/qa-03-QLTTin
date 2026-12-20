@@ -27,6 +27,7 @@ function formatDueDate(isoDate) {
   const now = new Date("2026-12-17T12:00:00");
   const overdue = due.getTime() < now.getTime();
   const text = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

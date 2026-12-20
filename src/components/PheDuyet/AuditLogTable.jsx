@@ -40,6 +40,7 @@ function formatDateTime(iso) {
   if (!iso) return "—";
   try {
     return new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
       dateStyle: "short",
       timeStyle: "medium",
     }).format(new Date(iso));

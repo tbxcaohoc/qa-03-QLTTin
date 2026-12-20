@@ -38,6 +38,7 @@ function formatClockTime(iso) {
   if (!iso) return "09:42";
   try {
     return new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
       hour: "2-digit",
       minute: "2-digit",
     }).format(new Date(iso));

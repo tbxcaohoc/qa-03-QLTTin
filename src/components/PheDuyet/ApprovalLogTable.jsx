@@ -41,6 +41,7 @@ function formatDateShort(iso) {
   if (!iso) return "—";
   try {
     return new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
       day: "2-digit",
       month: "2-digit",
       year: "numeric",

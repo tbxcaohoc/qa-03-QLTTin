@@ -18,6 +18,7 @@ interface VersionHistoryProps {
 }
 
 const STATUS_TEXT_CLASS: Record<EvidenceVersionStatus, string> = {
+  [EvidenceVersionStatus.EMPTY]: 'text-slate-400',
   [EvidenceVersionStatus.DRAFT]: 'text-slate-700 font-medium',
   [EvidenceVersionStatus.SUBMITTED]: 'text-amber-700 font-medium',
   [EvidenceVersionStatus.APPROVED]: 'text-emerald-700 font-semibold',
@@ -153,7 +154,7 @@ export function VersionHistory({
                     <td className="py-3 px-4 align-top whitespace-nowrap text-xs text-slate-600">
                       <div>{v.createdByName}</div>
                       <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-                        {new Date(v.createdAt).toLocaleString('vi-VN')}
+                        {new Date(v.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
                       </div>
                     </td>
 

@@ -7,6 +7,13 @@ import {
   getEvidenceTreeForSet,
 } from "../mock/evidenceTree";
 import { buildExportBlob } from "../utils/documentExport";
+import {
+  buildEvidenceMetaPayload,
+  buildFolderContextFromEvidence,
+  persistGeneratedVersionToPhysicalStorage,
+  saveFileToPhysicalStorage,
+  saveMetadataToPhysicalStorage,
+} from "./physicalStorageApi";
 
 // Lưu trữ nhị phân thực tế của các tệp người dùng tải lên từ máy (chế độ mock/static)
 const uploadedFileBlobs = new Map();
@@ -160,6 +167,13 @@ export function createEvidenceNodeInMock({
       criterion: targetCrit.code,
       title: cleanTitle,
     },
+  });
+
+  void saveMetadataToPhysicalStorage(created, {
+    standardSetId,
+    standard: targetStd,
+    criterion: targetCrit,
+    evidence: node,
   });
 
   return {
@@ -1191,6 +1205,12 @@ export async function generateFromTemplate(
     oldValues: { previous_version_no: nextNo > 1 ? nextNo - 1 : null },
     newValues: { version_no: nextNo, template_code: tpl.code, status: "DRAFT" },
   });
+  void persistGeneratedVersionToPhysicalStorage({
+    evidence: ev,
+    version: newVer,
+    includePdf: true,
+  });
+
   return { evidence: structuredClone(ev), version: newVer };
 }
 
@@ -1310,6 +1330,18 @@ export async function uploadExternalFile(
       duplicate_of: duplicateVer ? `v${duplicateVer.versionNo}` : null,
     },
   });
+  if (file instanceof Blob) {
+    void saveFileToPhysicalStorage({
+      evidence: ev,
+      version: newVer,
+      fileName,
+      blob: file,
+      treeLoc: loc,
+    });
+  } else {
+    void saveMetadataToPhysicalStorage(ev, loc);
+  }
+
   return {
     evidence: structuredClone(ev),
     version: newVer,
@@ -1636,6 +1668,12 @@ export async function saveEditorVersion(
     oldValues: { base_version_id: baseVersionId },
     newValues: { version_no: nextNo, status: "DRAFT" },
   });
+  void persistGeneratedVersionToPhysicalStorage({
+    evidence: ev,
+    version: newVer,
+    includePdf: false,
+  });
+
   return { evidence: structuredClone(ev), version: newVer };
 }
 
@@ -1722,6 +1760,13 @@ export async function restoreVersion(
     oldValues: { source_version_no: src.versionNo },
     newValues: { version_no: nextNo, status: "DRAFT", source: "RESTORE" },
   });
+  void persistGeneratedVersionToPhysicalStorage({
+    evidence: ev,
+    version: restored,
+    fileBlob: uploadedFileBlobs.get(src.id) || null,
+    includePdf: false,
+  });
+
   return { evidence: structuredClone(ev), version: restored };
 }
 
@@ -1952,6 +1997,7 @@ export async function submitForApproval(
       },
     },
   });
+  void saveMetadataToPhysicalStorage(ev);
   return structuredClone(ev);
 }
 
@@ -2021,6 +2067,7 @@ export async function approveEvidence(
     oldValues: { status: "SUBMITTED", current_version_id: prevCurrent },
     newValues: { status: "APPROVED", current_version_id: ver.id, version_no: ver.versionNo },
   });
+  void saveMetadataToPhysicalStorage(ev);
   return structuredClone(ev);
 }
 
@@ -2128,6 +2175,7 @@ export async function rejectEvidence(
     oldValues: { status: "SUBMITTED" },
     newValues: { status: "REJECTED", reason: String(reason).trim() },
   });
+  void saveMetadataToPhysicalStorage(ev);
   return structuredClone(ev);
 }
 
@@ -2204,6 +2252,7 @@ export async function replaceEvidence(
       reason: reason || "",
     },
   });
+  void saveMetadataToPhysicalStorage(ev);
   return structuredClone(ev);
 }
 
@@ -2539,7 +2588,51 @@ export function registerNd30VersionMock({
     oldValues: { previous_version_no: nextNo > 1 ? nextNo - 1 : null },
     newValues: { version_no: nextNo, source, status: "DRAFT", format_score: formatScore },
   });
+  void persistGeneratedVersionToPhysicalStorage({
+    evidence: ev,
+    version: newVer,
+    includePdf: true,
+  });
+
   return structuredClone(newVer);
+}
+
+/**
+ * Thu thập toàn bộ cấu trúc cây minh chứng + phiên bản hiện có để đồng bộ 1 lần xuống kho vật lý.
+ */
+export function collectEvidencesForPhysicalSync({ standardSetId, programId } = {}) {
+  const resolvedSetId = standardSetId || "ssv-moet-2025";
+  const resolvedProgramId = programId || "prg-cntt-ud";
+  const standards = getEvidenceTreeForSet(resolvedSetId);
+  const items = [];
+  const fileTasks = [];
+
+  for (const std of standards) {
+    for (const crit of std.criteria) {
+      const addedNodes = customTreeEvidences
+        .filter((e) => e.standardSetId === resolvedSetId && e.criterionId === crit.id)
+        .map((e) => e.node);
+      for (const node of [...crit.evidences, ...addedNodes]) {
+        const live = ensureMockEvidence(node, resolvedSetId, resolvedProgramId);
+        const loc = { standardSetId: resolvedSetId, standard: std, criterion: crit, evidence: node };
+        const folder = buildFolderContextFromEvidence(
+          { ...live, standardSetId: resolvedSetId, programId: resolvedProgramId },
+          loc
+        );
+        const meta = buildEvidenceMetaPayload(live, folder);
+        items.push({ folder, meta });
+        for (const ver of live.versions || []) {
+          fileTasks.push({
+            evidence: { ...live, standardSetId: resolvedSetId, programId: resolvedProgramId },
+            version: ver,
+            fileBlob: uploadedFileBlobs.get(ver.id) || null,
+            treeLoc: loc,
+          });
+        }
+      }
+    }
+  }
+  return { items, fileTasks };
 }
 
 const DEFAULT_ND30_RULES_CONFIG = {

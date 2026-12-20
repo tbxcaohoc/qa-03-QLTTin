@@ -1,18 +1,33 @@
+import 'dotenv/config';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { buildDocxBuffer } from './src/server/docxBuilder';
+import {
+  createPhysicalBackupZipBuffer,
+  ensurePhysicalStorageRoot,
+  getSafeDownloadTarget,
+  getSafeFolderTarget,
+  listPhysicalStorageSnapshot,
+  savePhysicalFile,
+  savePhysicalMetadata,
+  syncTreeDirectories,
+} from './src/server/physicalStorage';
 import { buildPdfBytes } from './src/utils/documentExport';
 import {
   AuditLogDTO,
+  ConfidentialityLevel,
   DocumentTemplateDTO,
   DuplicateCandidateDTO,
   EditSessionDTO,
+  EvidenceDraftDTO,
   EvidenceVersionDTO,
   EvidenceVersionStatus,
   FilterCatalogDTO,
+  InstitutionProfileDTO,
   RoleCode,
   STATUS_LABELS_VI,
   StandardNodeDTO,
@@ -21,11 +36,24 @@ import {
   VersionSourceType,
 } from './src/shared/types';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const PRIVATE_STORAGE_ROOT = path.resolve(process.cwd(), '.private_evidence_storage');
 fs.mkdirSync(PRIVATE_STORAGE_ROOT, { recursive: true });
 
+const DEFAULT_BUCKET = 'evidence-files';
+const ALLOWED_DOC_TYPES = new Set<EvidenceDraftDTO['docType']>([
+  'QD',
+  'CV',
+  'TB',
+  'KH',
+  'BC',
+  'BB',
+  'TTR',
+  'HD',
+]);
+
 const VALID_TRANSITIONS: Record<EvidenceVersionStatus, EvidenceVersionStatus[]> = {
+  [EvidenceVersionStatus.EMPTY]: [EvidenceVersionStatus.DRAFT],
   [EvidenceVersionStatus.DRAFT]: [EvidenceVersionStatus.SUBMITTED],
   [EvidenceVersionStatus.SUBMITTED]: [EvidenceVersionStatus.APPROVED, EvidenceVersionStatus.REJECTED],
   [EvidenceVersionStatus.REJECTED]: [EvidenceVersionStatus.DRAFT, EvidenceVersionStatus.SUBMITTED],
@@ -34,6 +62,7 @@ const VALID_TRANSITIONS: Record<EvidenceVersionStatus, EvidenceVersionStatus[]> 
 };
 
 const APPROVER_ROLES = new Set<RoleCode>([RoleCode.ADMIN, RoleCode.QA_MANAGER, RoleCode.APPROVER]);
+const ADMIN_ROLES = new Set<RoleCode>([RoleCode.ADMIN, RoleCode.QA_MANAGER]);
 const EDITOR_ROLES = new Set<RoleCode>([
   RoleCode.ADMIN,
   RoleCode.QA_MANAGER,
@@ -42,6 +71,7 @@ const EDITOR_ROLES = new Set<RoleCode>([
 ]);
 
 interface StoredFileRecord extends StoredFileDTO {
+  bucket: string;
   storageKey: string;
   uploadedById: string;
 }
@@ -50,6 +80,15 @@ interface EvidenceRecord {
   id: string;
   code: string;
   title: string;
+  titleEn?: string | null;
+  documentNumber?: string | null;
+  issuedOn?: string | null;
+  issuingAuthority?: string | null;
+  confidentiality?: ConfidentialityLevel;
+  periodLabel?: string | null;
+  keywords?: string[];
+  dueDate?: string | null;
+  isDeleted?: boolean;
   criterionId: string;
   trainingProgramId: string;
   standardSetVersionId: string;
@@ -62,7 +101,10 @@ interface EvidenceRecord {
 
 interface EditSessionRecord extends EditSessionDTO {
   editorId: string;
-  status: 'OPEN' | 'SAVED' | 'CLOSED';
+  editorEngine: string;
+  lastSeenAt: string;
+  endedAt: string | null;
+  status: 'OPENED' | 'OPEN' | 'ACTIVE' | 'SAVED' | 'ABORTED' | 'CLOSED';
 }
 
 // --- Seeded QEMS v7 In-Memory Store backed by Private Filesystem ---
@@ -101,9 +143,30 @@ const catalog: FilterCatalogDTO = {
     { id: 'maj-httt', code: '8480104', name: 'Hệ thống thông tin (ThS)', educationLevel: 'Thạc sĩ' },
   ],
   trainingPrograms: [
-    { id: 'tp-cntt-2024', code: 'CTDT-CNTT-2024', name: 'CTĐT Công nghệ thông tin K2024', majorId: 'maj-cntt' },
-    { id: 'tp-khdl-2024', code: 'CTDT-KHDL-2024', name: 'CTĐT Khoa học dữ liệu K2024', majorId: 'maj-khdl' },
-    { id: 'tp-httt-2025', code: 'CTDT-HTTT-2025', name: 'CTĐT Thạc sĩ Hệ thống thông tin 2025', majorId: 'maj-httt' },
+    {
+      id: 'tp-cntt-2024',
+      code: 'CTDT-CNTT-2024',
+      ministryCode: '7480201',
+      name: 'CTĐT Công nghệ thông tin K2024',
+      nameEn: 'BSc in Information Technology (2024)',
+      majorId: 'maj-cntt',
+    },
+    {
+      id: 'tp-khdl-2024',
+      code: 'CTDT-KHDL-2024',
+      ministryCode: '7480109',
+      name: 'CTĐT Khoa học dữ liệu K2024',
+      nameEn: 'BSc in Data Science (2024)',
+      majorId: 'maj-khdl',
+    },
+    {
+      id: 'tp-httt-2025',
+      code: 'CTDT-HTTT-2025',
+      ministryCode: '8480104',
+      name: 'CTĐT Thạc sĩ Hệ thống thông tin 2025',
+      nameEn: 'MSc in Information Systems (2025)',
+      majorId: 'maj-httt',
+    },
   ],
   standardSetVersions: [
     {
@@ -177,6 +240,8 @@ const templates: DocumentTemplateDTO[] = [
     name: 'Biên bản rà soát & xác nhận minh chứng',
     description: 'Mẫu DOCX chuẩn dùng cho các minh chứng họp Hội đồng Khoa học và Đào tạo.',
     standardSetVersionId: 'ssv-moet-04',
+    status: 'APPROVED',
+    isActive: true,
     schemaFields: [
       { key: 'document_number', label: 'Số văn bản / Biên bản', placeholder: 'Ví dụ: 14/BB-HĐKHCNTT' },
       { key: 'issued_date', label: 'Ngày ban hành', placeholder: 'Ví dụ: 15/11/2026' },
@@ -195,6 +260,8 @@ const templates: DocumentTemplateDTO[] = [
     name: 'Phiếu tổng hợp minh chứng phục vụ tự đánh giá',
     description: 'Mẫu bảng tổng hợp nguồn minh chứng, nơi lưu trữ hộp hồ sơ và bản dịch tiếng Anh.',
     standardSetVersionId: 'ssv-moet-04',
+    status: 'APPROVED',
+    isActive: true,
     schemaFields: [
       { key: 'document_number', label: 'Mã phiếu tổng hợp', placeholder: 'Ví dụ: PT-01.01/2026' },
       { key: 'issued_date', label: 'Ngày lập phiếu', placeholder: 'Ví dụ: 18/12/2026' },
@@ -213,6 +280,8 @@ const templates: DocumentTemplateDTO[] = [
     name: 'Evidence Summary Sheet (AUN-QA Bilingual)',
     description: 'Song ngữ Việt - Anh phục vụ đánh giá ngoài AUN-QA v4.0.',
     standardSetVersionId: 'ssv-aun-v4',
+    status: 'APPROVED',
+    isActive: true,
     schemaFields: [
       { key: 'document_number', label: 'Document Reference No.', placeholder: 'e.g. AUN-ELO-2026-01' },
       { key: 'issued_date', label: 'Issue Date', placeholder: 'e.g. 2026-12-10' },
@@ -227,12 +296,39 @@ const templates: DocumentTemplateDTO[] = [
   },
 ];
 
+function loadInstitutionProfile(): InstitutionProfileDTO {
+  const profilePath = path.resolve(process.cwd(), 'evidence_files', 'nd30', 'config', 'institution_profile.json');
+  try {
+    const raw = JSON.parse(fs.readFileSync(profilePath, 'utf8')) as InstitutionProfileDTO;
+    return { ...raw, source: 'config_file', program_id: null };
+  } catch {
+    return {
+      ten_co_quan_chu_quan: 'BỘ GIÁO DỤC VÀ ĐÀO TẠO',
+      ten_co_quan: 'TRƯỜNG ĐẠI HỌC CÔNG NGHỆ MẪU QEMS',
+      ky_hieu_co_quan: 'ĐHM',
+      dia_danh: 'TP. Hồ Chí Minh',
+      dia_chi: 'Số 01 Đường Mẫu, Phường Trung Tâm, TP. Mẫu',
+      email: 'vanthu@qems-example.edu.vn',
+      website: 'https://qems-example.edu.vn',
+      dien_thoai: '028-0000-0000',
+      fax: '028-0000-0001',
+      danh_sach_nguoi_ky: [],
+      danh_sach_don_vi_soan: [],
+      noi_nhan_mac_dinh: {},
+      source: 'fallback',
+      program_id: null,
+    };
+  }
+}
+
 const storedFiles = new Map<string, StoredFileRecord>();
 const evidences = new Map<string, EvidenceRecord>();
 const versions = new Map<string, EvidenceVersionDTO>();
 const currentVersionByEvidence = new Map<string, string>();
 const editSessions = new Map<string, EditSessionRecord>();
+const drafts = new Map<string, EvidenceDraftDTO>();
 const auditLogs: AuditLogDTO[] = [];
+let institutionProfile: InstitutionProfileDTO = loadInstitutionProfile();
 
 // Active session tokens held in memory (server-authoritative RBAC)
 const activeSessions = new Map<string, string>(); // token -> profileId
@@ -270,6 +366,7 @@ function savePrivateBinary(
 
   const rec: StoredFileRecord = {
     id: crypto.randomUUID(),
+    bucket: DEFAULT_BUCKET,
     originalFilename: cleanName,
     mimeType,
     sizeBytes: buffer.length,
@@ -288,7 +385,8 @@ function writeAudit(
   tableName: string,
   recordId: string,
   oldValues: Record<string, unknown> | null,
-  newValues: Record<string, unknown> | null
+  newValues: Record<string, unknown> | null,
+  evidenceId: string | null = null
 ) {
   auditLogs.unshift({
     id: crypto.randomUUID(),
@@ -296,10 +394,69 @@ function writeAudit(
     action,
     tableName,
     recordId,
+    evidenceId,
     oldValues,
     newValues,
     createdAt: new Date().toISOString(),
   });
+}
+
+function computeFormatCheck(contentText: string, docType?: string) {
+  const text = (contentText || '').normalize('NFC');
+  const issues: Array<Record<string, unknown>> = [];
+  let score = 100;
+
+  if (/[ \t]{2,}/.test(text)) {
+    score -= 5;
+    issues.push({
+      rule_id: 'ND30.TEXT.01',
+      severity: 'warning',
+      location: 'Nội dung',
+      message: 'Phát hiện khoảng trắng kép trong văn bản.',
+      auto_fixable: true,
+    });
+  }
+  if (/\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(text)) {
+    score -= 4;
+    issues.push({
+      rule_id: 'ND30.TEXT.05',
+      severity: 'warning',
+      location: 'Ngày tháng',
+      message: 'Nên ghi ngày tháng theo định dạng "ngày dd tháng m năm yyyy".',
+      auto_fixable: false,
+    });
+  }
+  if (!/số\s*:|mã/i.test(text)) {
+    score -= 8;
+    issues.push({
+      rule_id: 'ND30.ELEM.04',
+      severity: 'error',
+      location: 'Phần đầu trang',
+      message: 'Chưa nhận diện được số hoặc ký hiệu văn bản.',
+      auto_fixable: false,
+    });
+  }
+  const boundedScore = Math.max(0, Math.min(100, score));
+  const grade: 'A' | 'B' | 'C' | 'D' =
+    boundedScore >= 90 ? 'A' : boundedScore >= 75 ? 'B' : boundedScore >= 60 ? 'C' : 'D';
+  const errorCount = issues.filter((i) => i.severity === 'error').length;
+  const warningCount = issues.filter((i) => i.severity === 'warning').length;
+
+  return {
+    formatScore: boundedScore,
+    formatGrade: grade,
+    ruleSetVersion: 'ND30-2020.1',
+    formatCheckJson: {
+      rule_set_version: 'ND30-2020.1',
+      detected_doc_type: docType || 'QD',
+      total_score: boundedScore,
+      format_score: boundedScore,
+      text_score: boundedScore,
+      grade,
+      counts: { error: errorCount, warning: warningCount, info: 0 },
+      issues,
+    },
+  };
 }
 
 function detectDuplicates(newVersion: EvidenceVersionDTO, actor: UserProfileDTO): DuplicateCandidateDTO[] {
@@ -382,6 +539,7 @@ async function seedInitialData() {
     ev: EvidenceRecord;
     initialStatus: EvidenceVersionStatus;
     sourceType: VersionSourceType;
+    languageCode: string;
     filename: string;
     content: string;
     note: string;
@@ -391,6 +549,15 @@ async function seedInitialData() {
         id: 'ev-h1-01-01-01',
         code: 'H1.01.01.01',
         title: 'Quyết định ban hành mục tiêu và chuẩn đầu ra CTĐT Công nghệ thông tin K2024',
+        titleEn: 'Decision on Objectives and ELOs for BSc in IT (2024)',
+        documentNumber: '412/QĐ-ĐHCNTT',
+        issuedOn: '2026-09-10',
+        issuingAuthority: 'Trường Đại học Công nghệ',
+        confidentiality: ConfidentialityLevel.INTERNAL,
+        periodLabel: '2025-2026',
+        keywords: ['chuẩn đầu ra', 'ELO', 'CNTT', 'K2024'],
+        dueDate: '2026-12-30',
+        isDeleted: false,
         criterionId: 'crit-1-1',
         trainingProgramId: 'tp-cntt-2024',
         standardSetVersionId: 'ssv-moet-04',
@@ -402,6 +569,7 @@ async function seedInitialData() {
       },
       initialStatus: EvidenceVersionStatus.DRAFT,
       sourceType: VersionSourceType.TEMPLATE,
+      languageCode: 'vi',
       filename: 'H1.01.01.01_v1.docx',
       content:
         'QUYẾT ĐỊNH BAN HÀNH MỤC TIÊU VÀ CHUẨN ĐẦU RA CTĐT CNTT K2024\nSố văn bản: 412/QĐ-ĐHCNTT — Ngày ban hành: 10/09/2026\nĐơn vị chủ trì: Khoa Công nghệ Thông tin\nNội dung: Ban hành kèm theo Quyết định bản chuẩn đầu ra gồm 08 ELO, ánh xạ ma trận học phần theo Khung trình độ Quốc gia Việt Nam bậc 6.',
@@ -412,6 +580,15 @@ async function seedInitialData() {
         id: 'ev-h1-01-01-02',
         code: 'H1.01.01.02',
         title: 'Biên bản họp Hội đồng Khoa học và Đào tạo góp ý chuẩn đầu ra',
+        titleEn: 'Minutes of Science & Training Council Review on ELOs',
+        documentNumber: '18/BB-HĐKH',
+        issuedOn: '2026-10-22',
+        issuingAuthority: 'Hội đồng Khoa học và Đào tạo',
+        confidentiality: ConfidentialityLevel.INTERNAL,
+        periodLabel: '2025-2026',
+        keywords: ['biên bản', 'hội đồng', 'chuẩn đầu ra'],
+        dueDate: '2026-12-28',
+        isDeleted: false,
         criterionId: 'crit-1-1',
         trainingProgramId: 'tp-cntt-2024',
         standardSetVersionId: 'ssv-moet-04',
@@ -423,6 +600,7 @@ async function seedInitialData() {
       },
       initialStatus: EvidenceVersionStatus.SUBMITTED,
       sourceType: VersionSourceType.ONLYOFFICE_EDIT,
+      languageCode: 'vi',
       filename: 'H1.01.01.02_v1.docx',
       content:
         'BIÊN BẢN HỌP HỘI ĐỒNG KHOA HỌC VÀ ĐÀO TẠO\nSố: 18/BB-HĐKH — Ngày: 22/10/2026\nThành phần tham dự: 11/12 thành viên Hội đồng cùng đại diện 03 doanh nghiệp CNTT.\nKết luận: Thống nhất thông qua điều chỉnh chuẩn đầu ra ngoại ngữ và năng lực kiến trúc hệ thống.',
@@ -433,6 +611,15 @@ async function seedInitialData() {
         id: 'ev-h1-01-02-01',
         code: 'H1.01.02.01',
         title: 'Báo cáo khảo sát ý kiến nhà tuyển dụng về mức độ phù hợp chuẩn đầu ra',
+        titleEn: 'Employer Survey Report on ELO Alignment',
+        documentNumber: '09/BC-ĐBCL',
+        issuedOn: '2026-12-01',
+        issuingAuthority: 'Phòng Đảm bảo Chất lượng',
+        confidentiality: ConfidentialityLevel.PUBLIC,
+        periodLabel: '2025-2026',
+        keywords: ['khảo sát', 'nhà tuyển dụng', 'CĐR'],
+        dueDate: '2026-12-20',
+        isDeleted: false,
         criterionId: 'crit-1-2',
         trainingProgramId: 'tp-cntt-2024',
         standardSetVersionId: 'ssv-moet-04',
@@ -444,6 +631,7 @@ async function seedInitialData() {
       },
       initialStatus: EvidenceVersionStatus.APPROVED,
       sourceType: VersionSourceType.EXTERNAL_UPLOAD,
+      languageCode: 'vi',
       filename: 'H1.01.02.01_KhaoSat_NTD_2026.pdf',
       content:
         'BÁO CÁO TỔNG HỢP KHẢO SÁT NHÀ TUYỂN DỤNG NĂM 2026\nMẫu khảo sát: 48 doanh nghiệp đối tác (tỷ lệ phản hồi 86%).\nĐánh giá mức độ đáp ứng CĐR: 4.35/5.00.',
@@ -454,6 +642,15 @@ async function seedInitialData() {
         id: 'ev-h1-02-01-01',
         code: 'H1.02.01.01',
         title: 'Bản mô tả chương trình đào tạo và đề cương chi tiết học phần K2024',
+        titleEn: 'Programme Specification and Course Syllabi (2024)',
+        documentNumber: '125/BMĐT-CNTT',
+        issuedOn: '2026-08-25',
+        issuingAuthority: 'Khoa Công nghệ Thông tin',
+        confidentiality: ConfidentialityLevel.PUBLIC,
+        periodLabel: '2025-2026',
+        keywords: ['mô tả CTĐT', 'đề cương học phần'],
+        dueDate: '2026-12-25',
+        isDeleted: false,
         criterionId: 'crit-2-1',
         trainingProgramId: 'tp-cntt-2024',
         standardSetVersionId: 'ssv-moet-04',
@@ -465,6 +662,7 @@ async function seedInitialData() {
       },
       initialStatus: EvidenceVersionStatus.REJECTED,
       sourceType: VersionSourceType.TEMPLATE,
+      languageCode: 'vi',
       filename: 'H1.02.01.01_v1.docx',
       content:
         'BẢN MÔ TẢ CHƯƠNG TRÌNH ĐÀO TẠO CÔNG NGHỆ THÔNG TIN K2024\nTổng số tín chỉ: 132 tín chỉ.\nGhi chú: Cần bổ sung mã học phần tự chọn định hướng Trí tuệ nhân tạo.',
@@ -475,6 +673,15 @@ async function seedInitialData() {
         id: 'ev-aun-01-01',
         code: 'A1.01.01.01',
         title: 'Programme Specification & ELO Alignment Matrix (Bilingual)',
+        titleEn: 'Programme Specification & ELO Alignment Matrix (Bilingual)',
+        documentNumber: 'AUN-ELO-2026-01',
+        issuedOn: '2026-11-12',
+        issuingAuthority: 'Faculty of Information Technology',
+        confidentiality: ConfidentialityLevel.INTERNAL,
+        periodLabel: '2026',
+        keywords: ['AUN-QA', 'ELO', 'bilingual'],
+        dueDate: '2027-01-15',
+        isDeleted: false,
         criterionId: 'crit-aun-1-1',
         trainingProgramId: 'tp-khdl-2024',
         standardSetVersionId: 'ssv-aun-v4',
@@ -486,6 +693,7 @@ async function seedInitialData() {
       },
       initialStatus: EvidenceVersionStatus.DRAFT,
       sourceType: VersionSourceType.TEMPLATE,
+      languageCode: 'en',
       filename: 'A1.01.01.01_v1.docx',
       content:
         'AUN-QA v4.0 EVIDENCE SUMMARY — A1.01.01.01\nProgramme: Data Science BSc K2024\nAlignment between institutional vision, mission, and 7 programme ELOs verified.',
@@ -496,6 +704,15 @@ async function seedInitialData() {
         id: 'ev-ths-01-01',
         code: 'M1.01.01.01',
         title: 'Quyết định ban hành chuẩn đầu ra trình độ Thạc sĩ Hệ thống thông tin',
+        titleEn: 'Decision on MSc Information Systems ELOs',
+        documentNumber: '520/QĐ-ĐHCNTT',
+        issuedOn: '2026-10-02',
+        issuingAuthority: 'Trường Đại học Công nghệ',
+        confidentiality: ConfidentialityLevel.INTERNAL,
+        periodLabel: '2025-2026',
+        keywords: ['thạc sĩ', 'bậc 7', 'chuẩn đầu ra'],
+        dueDate: '2026-12-18',
+        isDeleted: false,
         criterionId: 'crit-ths-1-1',
         trainingProgramId: 'tp-httt-2025',
         standardSetVersionId: 'ssv-moet-ths',
@@ -507,6 +724,7 @@ async function seedInitialData() {
       },
       initialStatus: EvidenceVersionStatus.APPROVED,
       sourceType: VersionSourceType.TEMPLATE,
+      languageCode: 'vi',
       filename: 'M1.01.01.01_v1.docx',
       content:
         'QUYẾT ĐỊNH BAN HÀNH CHUẨN ĐẦU RA THẠC SĨ HỆ THỐNG THÔNG TIN\nĐáp ứng Khung trình độ Quốc gia bậc 7, định hướng nghiên cứu ứng dụng.',
@@ -525,7 +743,7 @@ async function seedInitialData() {
               title: item.ev.title,
               evidenceCode: item.ev.code,
               versionNo: 1,
-              languageCode: 'vi',
+              languageCode: item.languageCode,
             },
             { fontBytes: serverFonts }
           )
@@ -536,21 +754,31 @@ async function seedInitialData() {
       : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
     const stored = savePrivateBinary(item.filename, mime, buf, owner.id, item.ev.code);
+    const fmt = computeFormatCheck(item.content, item.ev.code.startsWith('A') ? 'BC' : 'QD');
+    const isApproved = item.initialStatus === EvidenceVersionStatus.APPROVED;
     const verId = `ver-${item.ev.id}-1`;
     const ver: EvidenceVersionDTO = {
       id: verId,
       evidenceId: item.ev.id,
       versionNo: 1,
+      languageCode: item.languageCode,
       status: item.initialStatus,
       statusLabel: STATUS_LABELS_VI[item.initialStatus],
       sourceType: item.sourceType,
       changeNote: item.note,
       contentText: item.content,
+      formatScore: fmt.formatScore,
+      formatGrade: fmt.formatGrade,
+      ruleSetVersion: fmt.ruleSetVersion,
+      formatCheckJson: fmt.formatCheckJson,
+      approvedByName: isApproved ? approver.fullName : null,
+      approvedAt: isApproved ? item.ev.updatedAt : null,
       createdByName: owner.fullName,
       createdAt: item.ev.updatedAt,
       updatedAt: item.ev.updatedAt,
       storedFile: {
         id: stored.id,
+        bucket: stored.bucket,
         originalFilename: stored.originalFilename,
         mimeType: stored.mimeType,
         sizeBytes: stored.sizeBytes,
@@ -563,19 +791,18 @@ async function seedInitialData() {
     currentVersionByEvidence.set(item.ev.id, ver.id);
 
     writeAudit(
-      item.initialStatus === EvidenceVersionStatus.APPROVED ? approver : owner,
-      item.initialStatus === EvidenceVersionStatus.APPROVED
-        ? 'EVIDENCE_TRANSITION_STATUS'
-        : 'EVIDENCE_CREATE_FROM_TEMPLATE',
+      isApproved ? approver : owner,
+      isApproved ? 'EVIDENCE_TRANSITION_STATUS' : 'EVIDENCE_CREATE_FROM_TEMPLATE',
       'evidence_version',
       ver.id,
-      item.initialStatus === EvidenceVersionStatus.APPROVED ? { status: EvidenceVersionStatus.SUBMITTED } : null,
+      isApproved ? { status: EvidenceVersionStatus.SUBMITTED } : null,
       {
         evidence_code: item.ev.code,
         version_no: 1,
         status: item.initialStatus,
         stored_file_id: stored.id,
-      }
+      },
+      item.ev.id
     );
   }
 }
@@ -602,8 +829,167 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
 
 async function startServer() {
   await seedInitialData();
+  ensurePhysicalStorageRoot();
   const app = express();
+
+  // Dedicated higher JSON limit solely for saving base64-encoded evidence binaries (up to 50 MB)
+  app.post('/api/physical-storage/save-file', express.json({ limit: '70mb' }), (req, res) => {
+    try {
+      const folder = req.body?.folder && typeof req.body.folder === 'object' ? req.body.folder : {};
+      const meta = req.body?.meta && typeof req.body.meta === 'object' ? req.body.meta : null;
+      const fileName = typeof req.body?.fileName === 'string' ? req.body.fileName : '';
+      const contentBase64 = typeof req.body?.contentBase64 === 'string' ? req.body.contentBase64 : '';
+      if (!meta || !meta.id || !meta.code || !fileName || !contentBase64) {
+        res.status(400).json({ detail: 'Thiếu thông tin tệp hoặc mã minh chứng để lưu vào kho vật lý.' });
+        return;
+      }
+      const buffer = Buffer.from(contentBase64, 'base64');
+      const saved = savePhysicalFile({
+        folder,
+        meta,
+        fileName,
+        buffer,
+      });
+      res.status(201).json(saved);
+    } catch (err) {
+      res.status(400).json({
+        detail: err instanceof Error ? err.message : 'Không thể ghi tệp vào kho vật lý.',
+      });
+    }
+  });
+
   app.use(express.json({ limit: '25mb' }));
+
+  // --- Physical Evidence Folder Storage API (local disk mirror & backup) ---
+  app.get('/api/physical-storage/status', (_req, res) => {
+    try {
+      res.json(listPhysicalStorageSnapshot());
+    } catch (err) {
+      res.status(500).json({
+        detail: err instanceof Error ? err.message : 'Không thể đọc thư mục kho vật lý.',
+      });
+    }
+  });
+
+  app.post('/api/physical-storage/save-metadata', (req, res) => {
+    try {
+      const folder = req.body?.folder && typeof req.body.folder === 'object' ? req.body.folder : {};
+      const meta = req.body?.meta && typeof req.body.meta === 'object' ? req.body.meta : null;
+      if (!meta || !meta.id || !meta.code) {
+        res.status(400).json({ detail: 'Thiếu thông tin mã minh chứng.' });
+        return;
+      }
+      const saved = savePhysicalMetadata({ folder, meta });
+      res.json(saved);
+    } catch (err) {
+      res.status(400).json({
+        detail: err instanceof Error ? err.message : 'Không thể cập nhật thông tin thư mục minh chứng.',
+      });
+    }
+  });
+
+  app.post('/api/physical-storage/sync-tree', (req, res) => {
+    try {
+      const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+      if (rawItems.length === 0) {
+        res.status(400).json({ detail: 'Danh sách cây minh chứng cần đồng bộ đang trống.' });
+        return;
+      }
+      if (rawItems.length > 5000) {
+        res.status(400).json({ detail: 'Số lượng mục đồng bộ vượt giới hạn cho phép.' });
+        return;
+      }
+      const items = rawItems
+        .filter((it: any) => it && typeof it === 'object' && it.meta && it.meta.id && it.meta.code)
+        .map((it: any) => ({
+          folder: it.folder && typeof it.folder === 'object' ? it.folder : {},
+          meta: it.meta,
+        }));
+      const result = syncTreeDirectories({ items });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({
+        detail: err instanceof Error ? err.message : 'Đồng bộ cây thư mục vật lý thất bại.',
+      });
+    }
+  });
+
+  app.get('/api/physical-storage/download', (req, res) => {
+    try {
+      const relPath = typeof req.query.path === 'string' ? req.query.path : '';
+      if (!relPath) {
+        res.status(400).json({ detail: 'Thiếu đường dẫn tệp cần tải xuống.' });
+        return;
+      }
+      const target = getSafeDownloadTarget(relPath);
+      res.setHeader('Content-Type', target.mimeType);
+      res.setHeader('Content-Length', String(target.sizeBytes));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename*=UTF-8''${encodeURIComponent(target.fileName)}`
+      );
+      fs.createReadStream(target.fullPath).pipe(res);
+    } catch (err) {
+      res.status(400).json({
+        detail: err instanceof Error ? err.message : 'Không thể tải tệp từ kho vật lý.',
+      });
+    }
+  });
+
+  app.get('/api/physical-storage/backup-zip', (_req, res) => {
+    try {
+      const { buffer } = createPhysicalBackupZipBuffer();
+      const dateTag = new Date().toISOString().slice(0, 10);
+      const zipName = `QEMS_kho_minh_chung_${dateTag}.zip`;
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Length', String(buffer.length));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${zipName}"`
+      );
+      res.end(buffer);
+    } catch (err) {
+      res.status(400).json({
+        detail: err instanceof Error ? err.message : 'Không thể tạo bản sao lưu ZIP.',
+      });
+    }
+  });
+
+  app.post('/api/physical-storage/open-folder', (req, res) => {
+    try {
+      const remoteAddr = req.socket.remoteAddress || '';
+      const isLoopback =
+        remoteAddr === '127.0.0.1' ||
+        remoteAddr === '::1' ||
+        remoteAddr === '::ffff:127.0.0.1';
+      if (!isLoopback) {
+        res.status(403).json({
+          detail: 'Chức năng mở File Explorer chỉ khả dụng khi chạy trực tiếp trên máy tính cục bộ.',
+        });
+        return;
+      }
+      const relPath = typeof req.body?.relativePath === 'string' ? req.body.relativePath : '';
+      const targetDir = getSafeFolderTarget(relPath || undefined);
+      const cmd =
+        process.platform === 'win32'
+          ? 'explorer.exe'
+          : process.platform === 'darwin'
+            ? 'open'
+            : 'xdg-open';
+      const child = spawn(cmd, [targetDir], { detached: true, stdio: 'ignore' });
+      child.on('error', () => {
+        // Ignore headless environments lacking GUI file manager
+      });
+      child.unref();
+      res.json({ opened: true, path: targetDir });
+    } catch (err) {
+      res.status(400).json({
+        detail: err instanceof Error ? err.message : 'Không thể mở thư mục trên máy tính.',
+      });
+    }
+  });
 
   // Role session bootstrap for interactive RBAC testing (in-memory Bearer token, never localStorage)
   app.get('/api/auth/profiles', (_req, res) => {
@@ -634,6 +1020,47 @@ async function startServer() {
     res.json(filtered.length > 0 ? filtered : templates);
   });
 
+  // Institution profile for NĐ 30/2020 drafting module
+  app.get('/api/evidence-files/institution-profile', requireAuth, (_req, res) => {
+    res.json(institutionProfile);
+  });
+
+  app.put('/api/evidence-files/institution-profile', requireAuth, (req: AuthedRequest, res) => {
+    const actor = req.actor!;
+    if (!ADMIN_ROLES.has(actor.roleCode)) {
+      res.status(403).json({ detail: 'Chỉ Quản trị viên hoặc Quản lý ĐBCL mới được cập nhật hồ sơ cơ quan.' });
+      return;
+    }
+    const body = req.body ?? {};
+    const strField = (val: unknown, fallback: string) => (typeof val === 'string' ? val.trim() : fallback);
+    const prev = { ...institutionProfile };
+    institutionProfile = {
+      ten_co_quan_chu_quan: strField(body.ten_co_quan_chu_quan, institutionProfile.ten_co_quan_chu_quan),
+      ten_co_quan: strField(body.ten_co_quan, institutionProfile.ten_co_quan),
+      ky_hieu_co_quan: strField(body.ky_hieu_co_quan, institutionProfile.ky_hieu_co_quan),
+      dia_danh: strField(body.dia_danh, institutionProfile.dia_danh),
+      dia_chi: strField(body.dia_chi, institutionProfile.dia_chi),
+      email: strField(body.email, institutionProfile.email),
+      website: strField(body.website, institutionProfile.website),
+      dien_thoai: strField(body.dien_thoai, institutionProfile.dien_thoai),
+      fax: strField(body.fax, institutionProfile.fax),
+      danh_sach_nguoi_ky: Array.isArray(body.danh_sach_nguoi_ky)
+        ? body.danh_sach_nguoi_ky
+        : institutionProfile.danh_sach_nguoi_ky,
+      danh_sach_don_vi_soan: Array.isArray(body.danh_sach_don_vi_soan)
+        ? body.danh_sach_don_vi_soan
+        : institutionProfile.danh_sach_don_vi_soan,
+      noi_nhan_mac_dinh:
+        body.noi_nhan_mac_dinh && typeof body.noi_nhan_mac_dinh === 'object' && !Array.isArray(body.noi_nhan_mac_dinh)
+          ? (body.noi_nhan_mac_dinh as Record<string, string[]>)
+          : institutionProfile.noi_nhan_mac_dinh,
+      source: 'database',
+      program_id: typeof body.program_id === 'string' ? body.program_id : null,
+    };
+    writeAudit(actor, 'INSTITUTION_PROFILE_UPDATE', 'institution_profile', 'default', prev as unknown as Record<string, unknown>, institutionProfile as unknown as Record<string, unknown>);
+    res.json(institutionProfile);
+  });
+
   // Tree TC -> Tiêu chí -> Mã MC
   app.get('/api/evidence-files/tree', requireAuth, (req, res) => {
     const ssvId = typeof req.query.standard_set_version_id === 'string' ? req.query.standard_set_version_id : '';
@@ -649,6 +1076,7 @@ async function startServer() {
       criteria: std.criteria.map((crit) => {
         const matchedEvidences = Array.from(evidences.values())
           .filter((ev) => {
+            if (ev.isDeleted) return false;
             if (ev.criterionId !== crit.id) return false;
             if (tpId && ev.trainingProgramId !== tpId) return false;
             const curVerId = currentVersionByEvidence.get(ev.id);
@@ -658,6 +1086,7 @@ async function startServer() {
               search &&
               !ev.code.toLowerCase().includes(search) &&
               !ev.title.toLowerCase().includes(search) &&
+              !(ev.documentNumber || '').toLowerCase().includes(search) &&
               !ev.ownerName.toLowerCase().includes(search)
             ) {
               return false;
@@ -672,6 +1101,14 @@ async function startServer() {
               id: ev.id,
               code: ev.code,
               title: ev.title,
+              titleEn: ev.titleEn ?? null,
+              documentNumber: ev.documentNumber ?? null,
+              issuedOn: ev.issuedOn ?? null,
+              issuingAuthority: ev.issuingAuthority ?? null,
+              confidentiality: ev.confidentiality ?? ConfidentialityLevel.INTERNAL,
+              periodLabel: ev.periodLabel ?? null,
+              keywords: ev.keywords ?? [],
+              dueDate: ev.dueDate ?? null,
               ownerName: ev.ownerName,
               orgUnitName: ev.orgUnitName,
               trainingProgramId: ev.trainingProgramId,
@@ -683,6 +1120,8 @@ async function startServer() {
               statusLabel: curVer ? STATUS_LABELS_VI[curVer.status] : 'Chưa có tệp',
               storedFileId: curVer ? curVer.storedFile.id : null,
               originalFilename: curVer ? curVer.storedFile.originalFilename : null,
+              formatScore: curVer ? curVer.formatScore ?? null : null,
+              formatGrade: curVer ? curVer.formatGrade ?? null : null,
               duplicateCount: curVer ? curVer.duplicateCandidates.length : 0,
               updatedAt: ev.updatedAt,
             };
@@ -698,6 +1137,103 @@ async function startServer() {
     }));
 
     res.json({ standards: result });
+  });
+
+  // Draft persistence for ND30 drafting wizard (evidence_draft)
+  app.get('/api/evidence-files/evidences/:evidenceId/draft', requireAuth, (req, res) => {
+    const ev = evidences.get(req.params.evidenceId);
+    if (!ev) {
+      res.status(404).json({ detail: 'Không tìm thấy minh chứng.' });
+      return;
+    }
+    res.json(drafts.get(ev.id) ?? null);
+  });
+
+  app.put('/api/evidence-files/evidences/:evidenceId/draft', requireAuth, (req: AuthedRequest, res) => {
+    const actor = req.actor!;
+    if (!EDITOR_ROLES.has(actor.roleCode)) {
+      res.status(403).json({ detail: 'Vai trò hiện tại không có quyền lưu bản nháp soạn thảo.' });
+      return;
+    }
+    const ev = evidences.get(req.params.evidenceId);
+    if (!ev) {
+      res.status(404).json({ detail: 'Không tìm thấy minh chứng.' });
+      return;
+    }
+    const rawDocType = typeof req.body?.docType === 'string' ? req.body.docType.toUpperCase() : 'QD';
+    if (!ALLOWED_DOC_TYPES.has(rawDocType as EvidenceDraftDTO['docType'])) {
+      res.status(400).json({ detail: 'Loại văn bản không hợp lệ (chỉ chấp nhận QD, CV, TB, KH, BC, BB, TTR, HD).' });
+      return;
+    }
+    const draftJson =
+      req.body?.draftJson && typeof req.body.draftJson === 'object' && !Array.isArray(req.body.draftJson)
+        ? (req.body.draftJson as Record<string, unknown>)
+        : {};
+    const now = new Date().toISOString();
+    const existing = drafts.get(ev.id);
+    const saved: EvidenceDraftDTO = {
+      id: existing ? existing.id : crypto.randomUUID(),
+      evidenceId: ev.id,
+      docType: rawDocType as EvidenceDraftDTO['docType'],
+      draftJson,
+      createdByName: actor.fullName,
+      createdAt: existing ? existing.createdAt : now,
+      updatedAt: now,
+    };
+    drafts.set(ev.id, saved);
+    writeAudit(
+      actor,
+      'ND30_SAVE_DRAFT',
+      'evidence_draft',
+      saved.id,
+      existing ? { doc_type: existing.docType, updated_at: existing.updatedAt } : null,
+      { evidence_id: ev.id, doc_type: saved.docType, updated_at: saved.updatedAt },
+      ev.id
+    );
+    res.json(saved);
+  });
+
+  // Format check for ND30 compliance on a specific version
+  app.post('/api/evidence-files/versions/:versionId/format-check', requireAuth, (req: AuthedRequest, res) => {
+    const actor = req.actor!;
+    const ver = versions.get(req.params.versionId);
+    if (!ver) {
+      res.status(404).json({ detail: 'Không tìm thấy phiên bản minh chứng.' });
+      return;
+    }
+    const docType = typeof req.body?.docType === 'string' ? req.body.docType.toUpperCase() : undefined;
+    const result = computeFormatCheck(ver.contentText, docType);
+    const prev = {
+      format_score: ver.formatScore ?? null,
+      format_grade: ver.formatGrade ?? null,
+      rule_set_version: ver.ruleSetVersion ?? null,
+    };
+    ver.formatScore = result.formatScore;
+    ver.formatGrade = result.formatGrade;
+    ver.ruleSetVersion = result.ruleSetVersion;
+    ver.formatCheckJson = result.formatCheckJson;
+    ver.updatedAt = new Date().toISOString();
+
+    writeAudit(
+      actor,
+      'FORMAT_CHECK',
+      'evidence_version',
+      ver.id,
+      prev,
+      {
+        format_score: ver.formatScore,
+        format_grade: ver.formatGrade,
+        rule_set_version: ver.ruleSetVersion,
+      },
+      ver.evidenceId
+    );
+    res.json({
+      versionId: ver.id,
+      formatScore: ver.formatScore,
+      formatGrade: ver.formatGrade,
+      ruleSetVersion: ver.ruleSetVersion,
+      formatCheckJson: ver.formatCheckJson,
+    });
   });
 
   // Version history for one evidence
@@ -720,7 +1256,9 @@ async function startServer() {
         .filter((v) => v.evidenceId === evId)
         .map((v) => v.id)
     );
-    const filtered = auditLogs.filter((log) => log.recordId === evId || verIds.has(log.recordId));
+    const filtered = auditLogs.filter(
+      (log) => log.evidenceId === evId || log.recordId === evId || verIds.has(log.recordId)
+    );
     res.json(filtered);
   });
 
@@ -762,20 +1300,28 @@ async function startServer() {
     );
 
     const now = new Date().toISOString();
+    const contentText = lines.join('\n');
+    const fmt = computeFormatCheck(contentText, 'QD');
     const ver: EvidenceVersionDTO = {
       id: crypto.randomUUID(),
       evidenceId: ev.id,
       versionNo: nextNo,
+      languageCode: 'vi',
       status: EvidenceVersionStatus.DRAFT,
       statusLabel: STATUS_LABELS_VI[EvidenceVersionStatus.DRAFT],
       sourceType: VersionSourceType.TEMPLATE,
       changeNote: String(changeNote || `Khởi tạo từ mẫu ${tpl.code}`),
-      contentText: lines.join('\n'),
+      contentText,
+      formatScore: fmt.formatScore,
+      formatGrade: fmt.formatGrade,
+      ruleSetVersion: fmt.ruleSetVersion,
+      formatCheckJson: fmt.formatCheckJson,
       createdByName: actor.fullName,
       createdAt: now,
       updatedAt: now,
       storedFile: {
         id: stored.id,
+        bucket: stored.bucket,
         originalFilename: stored.originalFilename,
         mimeType: stored.mimeType,
         sizeBytes: stored.sizeBytes,
@@ -785,14 +1331,22 @@ async function startServer() {
       duplicateCandidates: [],
     };
     versions.set(ver.id, ver);
-    writeAudit(actor, 'EVIDENCE_CREATE_FROM_TEMPLATE', 'evidence_version', ver.id, null, {
-      evidence_id: ev.id,
-      version_no: ver.versionNo,
-      status: ver.status,
-      template_id: tpl.id,
-      stored_file_id: stored.id,
-      sha256_hash: stored.sha256Hash,
-    });
+    writeAudit(
+      actor,
+      'EVIDENCE_CREATE_FROM_TEMPLATE',
+      'evidence_version',
+      ver.id,
+      null,
+      {
+        evidence_id: ev.id,
+        version_no: ver.versionNo,
+        status: ver.status,
+        template_id: tpl.id,
+        stored_file_id: stored.id,
+        sha256_hash: stored.sha256Hash,
+      },
+      ev.id
+    );
     pointCurrentVersion(ev, ver, actor);
     detectDuplicates(ver, actor);
 
@@ -836,6 +1390,7 @@ async function startServer() {
         id: crypto.randomUUID(),
         evidenceId: ev.id,
         versionNo: nextNo,
+        languageCode: 'vi',
         status: EvidenceVersionStatus.DRAFT,
         statusLabel: STATUS_LABELS_VI[EvidenceVersionStatus.DRAFT],
         sourceType: VersionSourceType.EXTERNAL_UPLOAD,
@@ -848,6 +1403,7 @@ async function startServer() {
         updatedAt: now,
         storedFile: {
           id: stored.id,
+          bucket: stored.bucket,
           originalFilename: stored.originalFilename,
           mimeType: stored.mimeType,
           sizeBytes: stored.sizeBytes,
@@ -857,13 +1413,21 @@ async function startServer() {
         duplicateCandidates: [],
       };
       versions.set(ver.id, ver);
-      writeAudit(actor, 'EVIDENCE_UPLOAD_EXTERNAL', 'evidence_version', ver.id, null, {
-        evidence_id: ev.id,
-        version_no: ver.versionNo,
-        status: ver.status,
-        original_filename: stored.originalFilename,
-        sha256_hash: stored.sha256Hash,
-      });
+      writeAudit(
+        actor,
+        'EVIDENCE_UPLOAD_EXTERNAL',
+        'evidence_version',
+        ver.id,
+        null,
+        {
+          evidence_id: ev.id,
+          version_no: ver.versionNo,
+          status: ver.status,
+          original_filename: stored.originalFilename,
+          sha256_hash: stored.sha256Hash,
+        },
+        ev.id
+      );
       pointCurrentVersion(ev, ver, actor);
       const duplicates = detectDuplicates(ver, actor);
 
@@ -893,22 +1457,35 @@ async function startServer() {
     }
     const ev = evidences.get(ver.evidenceId)!;
     const documentKey = `${ev.code}-v${ver.versionNo}-${crypto.randomBytes(4).toString('hex')}`;
+    const openedAt = new Date().toISOString();
     const session: EditSessionRecord = {
       sessionId: crypto.randomUUID(),
       documentKey,
       evidenceVersionId: ver.id,
       filename: ver.storedFile.originalFilename,
       contentText: ver.contentText,
-      openedAt: new Date().toISOString(),
+      editorEngine: 'ONLYOFFICE',
+      openedAt,
+      lastSeenAt: openedAt,
+      endedAt: null,
       editorId: actor.id,
-      status: 'OPEN',
+      status: 'OPENED',
     };
     editSessions.set(documentKey, session);
-    writeAudit(actor, 'EVIDENCE_OPEN_EDIT_SESSION', 'doc_edit_session', session.sessionId, null, {
-      evidence_version_id: ver.id,
-      document_key: documentKey,
-      status: 'OPEN',
-    });
+    writeAudit(
+      actor,
+      'EVIDENCE_OPEN_EDIT_SESSION',
+      'doc_edit_session',
+      session.sessionId,
+      null,
+      {
+        evidence_version_id: ver.id,
+        document_key: documentKey,
+        editor_engine: session.editorEngine,
+        status: session.status,
+      },
+      ev.id
+    );
     res.status(201).json(session);
   });
 
@@ -916,7 +1493,7 @@ async function startServer() {
   app.post('/api/evidence-files/edit-sessions/:documentKey/save', requireAuth, (req: AuthedRequest, res) => {
     const actor = req.actor!;
     const session = editSessions.get(req.params.documentKey);
-    if (!session || session.status !== 'OPEN') {
+    if (!session || (session.status !== 'OPEN' && session.status !== 'OPENED' && session.status !== 'ACTIVE')) {
       res.status(400).json({ detail: 'Phiên biên tập không tồn tại hoặc đã đóng.' });
       return;
     }
@@ -941,20 +1518,27 @@ async function startServer() {
     );
 
     const now = new Date().toISOString();
+    const fmt = computeFormatCheck(updatedContent, 'QD');
     const newVer: EvidenceVersionDTO = {
       id: crypto.randomUUID(),
       evidenceId: ev.id,
       versionNo: nextNo,
+      languageCode: baseVer.languageCode || 'vi',
       status: EvidenceVersionStatus.DRAFT,
       statusLabel: STATUS_LABELS_VI[EvidenceVersionStatus.DRAFT],
       sourceType: VersionSourceType.ONLYOFFICE_EDIT,
       changeNote,
       contentText: updatedContent,
+      formatScore: fmt.formatScore,
+      formatGrade: fmt.formatGrade,
+      ruleSetVersion: fmt.ruleSetVersion,
+      formatCheckJson: fmt.formatCheckJson,
       createdByName: actor.fullName,
       createdAt: now,
       updatedAt: now,
       storedFile: {
         id: stored.id,
+        bucket: stored.bucket,
         originalFilename: stored.originalFilename,
         mimeType: stored.mimeType,
         sizeBytes: stored.sizeBytes,
@@ -964,15 +1548,19 @@ async function startServer() {
       duplicateCandidates: [],
     };
     versions.set(newVer.id, newVer);
+    const prevSessionStatus = session.status;
     session.status = 'SAVED';
+    session.lastSeenAt = now;
+    session.endedAt = now;
 
     writeAudit(
       actor,
       'EVIDENCE_SAVE_EDIT_SESSION',
       'doc_edit_session',
       session.sessionId,
-      { status: 'OPEN' },
-      { status: 'SAVED', new_version_id: newVer.id, version_no: nextNo }
+      { status: prevSessionStatus },
+      { status: 'SAVED', new_version_id: newVer.id, version_no: nextNo },
+      ev.id
     );
     pointCurrentVersion(ev, newVer, actor);
     detectDuplicates(newVer, actor);
@@ -1021,6 +1609,8 @@ async function startServer() {
 
     const ev = evidences.get(ver.evidenceId)!;
     if (targetStatus === EvidenceVersionStatus.APPROVED) {
+      ver.approvedByName = actor.fullName;
+      ver.approvedAt = ver.updatedAt;
       for (const sibling of versions.values()) {
         if (sibling.evidenceId === ev.id && sibling.id !== ver.id && sibling.status === EvidenceVersionStatus.APPROVED) {
           sibling.status = EvidenceVersionStatus.SUPERSEDED;
@@ -1032,7 +1622,8 @@ async function startServer() {
             'evidence_version',
             sibling.id,
             { status: EvidenceVersionStatus.APPROVED },
-            { status: EvidenceVersionStatus.SUPERSEDED, superseded_by_version_id: ver.id }
+            { status: EvidenceVersionStatus.SUPERSEDED, superseded_by_version_id: ver.id },
+            ev.id
           );
         }
       }
@@ -1046,7 +1637,8 @@ async function startServer() {
       'evidence_version',
       ver.id,
       { status: oldStatus },
-      { status: targetStatus, comment }
+      { status: targetStatus, comment },
+      ev.id
     );
 
     res.json(ver);
@@ -1093,7 +1685,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`QEMS v7 Evidence Files server running on http://localhost:${PORT}`);
+    console.log(`QEMS v7 Evidence Files server running on http://localhost:${PORT} (http://127.0.0.1:${PORT})`);
   });
 }
 

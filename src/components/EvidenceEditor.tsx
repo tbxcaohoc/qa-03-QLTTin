@@ -142,7 +142,7 @@ export function EvidenceEditor({ version, canEdit, onVersionSaved }: EvidenceEdi
                 Mã phiên tài liệu: <strong className="font-mono text-slate-800">{session.documentKey}</strong>
               </span>
               <span className="tabular-nums">
-                Mở lúc {new Date(session.openedAt).toLocaleTimeString('vi-VN')}
+                Mở lúc {new Date(session.openedAt).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
               </span>
             </div>
 

@@ -19,6 +19,7 @@ interface EvidenceTreeProps {
 }
 
 const STATUS_COLORS: Record<EvidenceVersionStatus, string> = {
+  [EvidenceVersionStatus.EMPTY]: 'text-slate-400',
   [EvidenceVersionStatus.DRAFT]: 'text-slate-700',
   [EvidenceVersionStatus.SUBMITTED]: 'text-amber-700',
   [EvidenceVersionStatus.APPROVED]: 'text-emerald-700',
